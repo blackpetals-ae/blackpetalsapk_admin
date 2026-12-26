@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { LayoutTemplate, SlidersHorizontal, Smartphone, Menu, X, LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { isTabShown } from '../config/hiddenFeatures'
+import { useHasUnsaved } from '../lib/unsaved'
 
 export const NAV = [
   { to: '/', icon: LayoutTemplate, label: 'App builder', hint: 'Home and other app pages' },
@@ -42,9 +43,13 @@ function IconRail() {
   )
 }
 
+// Which pages have changes that are not published or saved yet.
+const useUnsavedPages = () => ({ '/': useHasUnsaved('builder'), '/settings': useHasUnsaved('settings') })
+
 function Sidebar({ className = 'hidden lg:flex w-60', onNavigate }) {
   const { user, signOut, demoLogin } = useAuth()
   const { pathname, hash } = useLocation()
+  const unsaved = useUnsavedPages()
   // Without a valid #tab the settings page opens on its first tab.
   const currentTab = SETTINGS_TABS.some(([k]) => k === hash.slice(1)) ? hash.slice(1) : SETTINGS_TABS[0][0]
   return (
@@ -68,7 +73,7 @@ function Sidebar({ className = 'hidden lg:flex w-60', onNavigate }) {
             <Icon size={15} className="mt-0.5 text-neutral-500" />
             <span>
               <span className="block text-[13px] font-medium">{label}</span>
-              <span className="block text-[11px] text-neutral-400">{hint}</span>
+              {unsaved[to] ? <span className="block text-[11px] font-medium text-amber-700">Unsaved changes</span> : <span className="block text-[11px] text-neutral-400">{hint}</span>}
             </span>
           </NavLink>
         ))}
@@ -107,6 +112,16 @@ function Sidebar({ className = 'hidden lg:flex w-60', onNavigate }) {
 export default function StudioLayout() {
   const [open, setOpen] = useState(false)
   const { pathname, hash } = useLocation()
+  const unsaved = useUnsavedPages()
+  const anyUnsaved = unsaved['/'] || unsaved['/settings']
+
+  // Changing pages keeps unsaved changes, so only leaving the site asks.
+  useEffect(() => {
+    if (!anyUnsaved) return
+    const h = (e) => e.preventDefault()
+    window.addEventListener('beforeunload', h)
+    return () => window.removeEventListener('beforeunload', h)
+  }, [anyUnsaved])
 
   useEffect(() => setOpen(false), [pathname, hash])
   useEffect(() => {
@@ -160,6 +175,7 @@ export default function StudioLayout() {
             className={({ isActive }) => `flex h-10 flex-1 items-center justify-center gap-2 rounded-full text-[12px] transition ${isActive ? 'bg-lime font-medium text-ink' : 'text-neutral-400'}`}
           >
             <Icon size={16} /> {label}
+            {unsaved[to] && <span className="size-1.5 rounded-full bg-amber-500" title="Unsaved changes" />}
           </NavLink>
         ))}
       </nav>

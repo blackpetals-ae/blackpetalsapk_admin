@@ -1,19 +1,26 @@
 // App settings: everything in the Black Petals app that doesn't come from Shopify.
 // Read by the app (lib/appConfig.ts) the next time it opens. The app's pages are edited in the App builder.
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { DndContext, closestCenter } from '@dnd-kit/core'
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import {
-  Plus, Trash2, ArrowUp, ArrowDown, Save, Undo2, LayoutTemplate, ArrowRight, ShoppingBag, Menu, Library,
-  Package, Type, LifeBuoy, RefreshCw, Store, X, PauseCircle, Eye, EyeOff,
+  Plus, Trash2, ArrowUp, ArrowDown, LayoutTemplate, ArrowRight, ShoppingBag, Menu, Library,
+  Package, Type, LifeBuoy, RefreshCw, Store, X, PauseCircle, Eye, EyeOff, GripVertical,
 } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import Toggle from '../components/Toggle'
 import { Field } from '../components/Field'
 import { AppPages, LinkInput, IconBtn, AddButton } from '../components/AppFields'
+import CollectionPicker from '../components/CollectionPicker'
+import UnsavedBar from '../components/UnsavedBar'
 import { useAppSettings, useSaveAppSettings, useCollections } from '../lib/queries'
+import { useUnsaved } from '../lib/unsaved'
+import { useDragSensors } from '../lib/drag'
 import { EMIRATES } from '../config/appContract'
 import { isShown, isTabShown } from '../config/hiddenFeatures'
-import { APP_ICONS, GRADIENTS, controlProblems, uidc } from '../shared/appControls'
+import { APP_ICONS, GRADIENTS, controlProblems, uidc, withControlDefaults } from '../shared/appControls'
 
 const TABS = [
   ['ordering', 'Ordering', ShoppingBag],
@@ -34,64 +41,43 @@ const move = (list, i, d) => {
   return n
 }
 
+// Everything edited on this page. The page layouts are the App builder's.
+const settingsOf = ({ home: _home, pages: _pages, banner: _banner, ...settings }) => settings
+const restore = (kept) => ({ ...kept, ...withControlDefaults(kept) })
+
 export default function Settings() {
   const { data, isLoading } = useAppSettings()
   const { data: colData } = useCollections()
-  const save = useSaveAppSettings()
-  const [cfg, setCfg] = useState(null)
-  const [tab, setTab] = useState(() => (TABS.some(([k]) => k === window.location.hash.slice(1)) ? window.location.hash.slice(1) : TABS[0][0]))
+  const published = useMemo(() => (data?.config ? settingsOf(data.config) : undefined), [data])
+  const { value: cfg, set: setCfg, discard, saved, unsaved, outdated } = useUnsaved('settings', published, restore)
+  const save = useSaveAppSettings(saved)
+  const navigate = useNavigate()
+  const hash = useLocation().hash.slice(1)
+  const tab = TABS.some(([k]) => k === hash) ? hash : TABS[0][0]
   const collections = colData?.collections ?? []
 
-  useEffect(() => {
-    if (data?.config) setCfg(structuredClone(data.config))
-  }, [data])
-
-  const dirty = useMemo(() => cfg && data && JSON.stringify(cfg) !== JSON.stringify(data.config), [cfg, data])
   const problems = useMemo(() => (cfg ? controlProblems(cfg) : []), [cfg])
-
-  useEffect(() => {
-    if (!dirty) return
-    const h = (e) => e.preventDefault()
-    window.addEventListener('beforeunload', h)
-    return () => window.removeEventListener('beforeunload', h)
-  }, [dirty])
 
   if (isLoading || !cfg) return <p className="py-10 text-center text-[13px] text-neutral-400">Loading settings…</p>
 
   // set('store', { ordersOpen: false }) merges into an object group; set('menu', [...]) replaces a list.
   const set = (group, v) => setCfg((c) => ({ ...c, [group]: Array.isArray(v) || typeof v !== 'object' ? v : { ...c[group], ...v } }))
-  const choose = (k) => {
-    setTab(k)
-    history.replaceState(null, '', `#${k}`)
-  }
-  // Only flag unknown collections when the list is the real one from Shopify.
-  const p = { cfg, set, collections, live: !!colData && !colData.demo }
+  const choose = (k) => navigate(`#${k}`, { replace: true })
+  const p = { cfg, set, collections }
 
   return (
-    <AppPages.Provider value={cfg.pages.custom}>
+    <AppPages.Provider value={data.config.pages.custom}>
     <div className="flex flex-col gap-4 pb-16">
-      <PageHeader title="App settings" scoped={false} demo={data?.demo} subtitle="Controls the Black Petals app. Products, prices and orders come from Shopify; everything else is set here.">
-        {dirty && (
-          <button onClick={() => setCfg(structuredClone(data.config))} className="flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-2 text-[12px] text-neutral-600">
-            <Undo2 size={13} /> Discard
-          </button>
-        )}
-        <button
-          disabled={!dirty || save.isPending || problems.length > 0}
-          onClick={() => save.mutate(cfg)}
-          title={problems[0]}
-          className="flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[12px] font-medium text-white disabled:opacity-40"
-        >
-          <Save size={14} /> {save.isPending ? 'Publishing…' : dirty ? 'Publish to app' : 'Published'}
-        </button>
+      <PageHeader title="App settings" demo={data.demo} subtitle="Controls the Black Petals app. Products, prices and orders come from Shopify; everything else is set here.">
+        {!unsaved && <span className="text-[12px] text-neutral-500">Everything is published</span>}
       </PageHeader>
 
       {!cfg.store.ordersOpen && (
         <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-[12px] text-rose-800">
-          <PauseCircle size={15} /> Orders are paused{dirty ? ' (once published)' : ''}. Customers can browse but not check out.
+          <PauseCircle size={15} /> Orders are paused{unsaved ? ' (once published)' : ''}. Customers can browse but not check out.
         </div>
       )}
-      {dirty && problems.length > 0 && (
+      {unsaved && problems.length > 0 && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[12px] text-amber-900">
           <b className="font-medium">Fix before publishing:</b> {problems.join(' · ')}
         </div>
@@ -124,6 +110,18 @@ export default function Settings() {
           {tab === 'branches' && <BranchesTab {...p} />}
         </div>
       </div>
+
+      {unsaved && (
+        <UnsavedBar
+          title="Unsaved changes in App settings"
+          note="Kept on this computer while you use other pages. Customers don’t see them until you publish."
+          warning={outdated && 'The published settings changed after you started. Publishing replaces them with yours.'}
+          blocked={problems[0]}
+          publishing={save.isPending}
+          onPublish={() => save.mutate(cfg)}
+          onDiscard={() => confirm('Discard all unsaved changes in App settings?') && discard()}
+        />
+      )}
     </div>
     </AppPages.Provider>
   )
@@ -331,30 +329,19 @@ function MenuTab({ cfg, set, collections }) {
 
 // ---------------------------------------------------------------- Collections
 
-function CollectionsTab({ cfg, set, collections, live }) {
+function CollectionsTab({ cfg, set, collections }) {
   const c = cfg.collections
   const setC = (patch) => set('collections', patch)
   const title = (h) => collections.find((x) => x.handle === h)?.title
   return (
     <>
-      <Card title="Category tabs" hint='The tabs next to "All" on the Categories screen, in order.'>
-        <HandleList handles={c.categoryTabs} onChange={(categoryTabs) => setC({ categoryTabs })} collections={collections} live={live} />
+      <Card title="Category tabs" hint='The tabs next to "All" on the Categories screen, in order. Ticked collections show in the app; drag to change the order.'>
+        <CollectionPicker label="Category tabs" startOpen handles={c.categoryTabs} onChange={(categoryTabs) => setC({ categoryTabs })} />
       </Card>
 
-      {[['occasionGroups', 'Shop by occasion', 'Groups on the “Shop by Occasion” screen.'], ['seasonalGroups', 'Seasonal collections', 'Groups on the “Seasonal Collections” screen.']].map(([key, label, hint]) => (
+      {[['occasionGroups', 'Shop by occasion', 'Groups on the “Shop by Occasion” screen. Drag groups and collections to change their order.'], ['seasonalGroups', 'Seasonal collections', 'Groups on the “Seasonal Collections” screen. Drag groups and collections to change their order.']].map(([key, label, hint]) => (
         <Card key={key} title={label} hint={hint}>
-          {c[key].map((g, i) => (
-            <div key={i} className="rounded-xl border border-black/5 bg-panel/60 p-3">
-              <div className="mb-2 flex items-center gap-2">
-                <input className="input flex-1" maxLength={30} value={g.title} onChange={(e) => setC({ [key]: c[key].map((x, j) => (j === i ? { ...x, title: e.target.value } : x)) })} aria-label="Group title" />
-                <IconBtn title="Move up" disabled={i === 0} onClick={() => setC({ [key]: move(c[key], i, -1) })}><ArrowUp size={12} /></IconBtn>
-                <IconBtn title="Move down" disabled={i === c[key].length - 1} onClick={() => setC({ [key]: move(c[key], i, 1) })}><ArrowDown size={12} /></IconBtn>
-                <IconBtn title="Remove group" danger onClick={() => confirm(`Remove the “${g.title}” group?`) && setC({ [key]: c[key].filter((_, j) => j !== i) })}><Trash2 size={12} /></IconBtn>
-              </div>
-              <HandleList handles={g.handles} onChange={(handles) => setC({ [key]: c[key].map((x, j) => (j === i ? { ...x, handles } : x)) })} collections={collections} live={live} />
-            </div>
-          ))}
-          <AddButton onClick={() => setC({ [key]: [...c[key], { title: 'New group', handles: [] }] })}>Add group</AddButton>
+          <GroupList groups={c[key]} onChange={(groups) => setC({ [key]: groups })} />
         </Card>
       ))}
 
@@ -379,22 +366,53 @@ function CollectionsTab({ cfg, set, collections, live }) {
   )
 }
 
-function HandleList({ handles, onChange, collections, live }) {
-  const title = (h) => collections.find((x) => x.handle === h)?.title
-  const missing = (h) => live && !title(h)
+function GroupList({ groups, onChange }) {
+  const sensors = useDragSensors()
+  // Groups have no id of their own. These follow each group while it is moved.
+  const [ids, setIds] = useState(() => groups.map(() => uidc('group')))
+  if (ids.length !== groups.length) setIds(groups.map(() => uidc('group')))
+
+  const onDragEnd = ({ active, over }) => {
+    if (!over || active.id === over.id) return
+    const [from, to] = [ids.indexOf(active.id), ids.indexOf(over.id)]
+    setIds(arrayMove(ids, from, to))
+    onChange(arrayMove(groups, from, to))
+  }
+  const remove = (i) => {
+    if (!confirm(`Remove the “${groups[i].title}” group?`)) return
+    setIds(ids.toSpliced(i, 1))
+    onChange(groups.toSpliced(i, 1))
+  }
+  const add = () => {
+    setIds([...ids, uidc('group')])
+    onChange([...groups, { title: 'New group', handles: [] }])
+  }
   return (
-    <div className="flex flex-col gap-2">
-      <ul className="flex flex-wrap gap-1.5">
-        {handles.length === 0 && <li className="text-[12px] text-neutral-400">No collections yet.</li>}
-        {handles.map((h, i) => (
-          <li key={h} className={`flex items-center gap-0.5 rounded-full border bg-white py-0.5 pl-3 pr-0.5 text-[12px] ${missing(h) ? 'border-amber-300' : 'border-black/10'}`} title={missing(h) ? 'Not found in Shopify, so the app skips it' : h}>
-            {title(h) || h}
-            <IconBtn title="Move left" disabled={i === 0} onClick={() => onChange(move(handles, i, -1))}><ArrowUp size={11} className="-rotate-90" /></IconBtn>
-            <IconBtn title="Remove" onClick={() => onChange(handles.filter((x) => x !== h))}><X size={11} /></IconBtn>
-          </li>
-        ))}
-      </ul>
-      <CollectionSelect placeholder="+ Add a collection…" collections={collections.filter((x) => !handles.includes(x.handle))} onPick={(h) => onChange([...handles, h])} />
+    <>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          {groups.map((g, i) => (
+            <Group key={ids[i] ?? i} id={ids[i] ?? i} group={g} onChange={(patch) => onChange(groups.with(i, { ...g, ...patch }))} onRemove={() => remove(i)} />
+          ))}
+        </SortableContext>
+      </DndContext>
+      <AddButton onClick={add}>Add group</AddButton>
+    </>
+  )
+}
+
+function Group({ id, group, onChange, onRemove }) {
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id })
+  return (
+    <div ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={`rounded-xl border border-black/5 bg-panel p-3 ${isDragging ? 'relative z-10 shadow-lg' : ''}`}>
+      <div className="mb-2 flex items-center gap-1.5">
+        <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Drag the ${group.title} group`} title="Drag to move" className="grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center text-neutral-400 hover:text-ink active:cursor-grabbing">
+          <GripVertical size={15} />
+        </button>
+        <input className="input min-w-0 flex-1" maxLength={30} value={group.title} onChange={(e) => onChange({ title: e.target.value })} aria-label="Group title" />
+        <IconBtn title="Remove group" danger onClick={onRemove}><Trash2 size={12} /></IconBtn>
+      </div>
+      <CollectionPicker label={group.title} handles={group.handles} onChange={(handles) => onChange({ handles })} />
     </div>
   )
 }
