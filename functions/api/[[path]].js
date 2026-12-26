@@ -2,11 +2,12 @@
 // Secrets come from the Pages project's environment variables (Settings → Variables and Secrets).
 import me from '../../api/me.js'
 import config from '../../api/config.js'
+import layout from '../../api/layout.js'
 import collections from '../../api/collections.js'
 import upload from '../../api/upload.js'
 import discounts from '../../api/discounts.js'
 
-const ROUTES = { me, config, collections, upload, discounts }
+const ROUTES = { me, config, layout, collections, upload, discounts }
 
 const json = (data, status) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })

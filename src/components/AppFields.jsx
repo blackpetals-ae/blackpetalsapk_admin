@@ -1,9 +1,14 @@
-// Form pieces shared by the App home and App settings editors.
+// Form pieces shared by the App builder and App settings editors.
+import { createContext, useContext } from 'react'
 import { Field } from './Field'
 import { APP_SCREENS, LINK_TYPES } from '../shared/homeLayout'
 import { Plus } from 'lucide-react'
 
+// The pages made in the App builder, so every link can open one.
+export const AppPages = createContext([])
+
 export function LinkInput({ value = { type: 'none' }, onChange, collections }) {
+  const pages = useContext(AppPages)
   return (
     <div className="sm:col-span-2"><Field label="When tapped, open">
       <div className="flex gap-1.5">
@@ -12,10 +17,10 @@ export function LinkInput({ value = { type: 'none' }, onChange, collections }) {
           onChange(
             type === 'none' || type === 'support' ? { type }
               : type === 'url' ? { type, value: 'https://' }
-              : { type, value: type === 'screen' ? APP_SCREENS[0].value : collections[0]?.handle ?? '' },
+              : { type, value: type === 'screen' ? APP_SCREENS[0].value : (type === 'page' ? pages[0]?.id : collections[0]?.handle) ?? '' },
           )
         }}>
-          {LINK_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          {LINK_TYPES.filter(([v]) => v !== 'page' || pages.length || value.type === 'page').map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         {value.type === 'collection' && (
           <select className="input min-w-0 flex-1" value={value.value} onChange={(e) => onChange({ ...value, value: e.target.value })}>
@@ -26,6 +31,12 @@ export function LinkInput({ value = { type: 'none' }, onChange, collections }) {
         {value.type === 'screen' && (
           <select className="input min-w-0 flex-1" value={value.value} onChange={(e) => onChange({ ...value, value: e.target.value })}>
             {APP_SCREENS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        )}
+        {value.type === 'page' && (
+          <select className="input min-w-0 flex-1" value={value.value} onChange={(e) => onChange({ ...value, value: e.target.value })}>
+            {!pages.some((p) => p.id === value.value) && <option value={value.value}>Page was deleted, choose another…</option>}
+            {pages.map((p) => <option key={p.id} value={p.id}>{p.title || 'Untitled page'}</option>)}
           </select>
         )}
         {value.type === 'url' && (
