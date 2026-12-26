@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-lime: #d4f25c;
+  --color-lime-deep: #b6dc2e;
+  --color-ink: #111113;
+  --color-canvas: #e7e8ea;
+  --color-panel: #f3f3f4;
+}
+
+body {
+  @apply bg-canvas text-ink font-sans antialiased;
+}
+
+.card {
+  @apply rounded-2xl bg-white border border-black/5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.08)];
+}
+/* readable figures: same family as UI text, equal-width digits */
+.num {
+  @apply font-sans font-medium tabular-nums tracking-[-0.01em];
+}
+.eyebrow {
+  @apply font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-400;
+}
+
+.input {
+  @apply rounded-lg border border-black/10 bg-white px-2.5 py-2 text-[13px] text-ink outline-none focus:border-ink/40;
+}
+
+/* Scrolling stays, scrollbars go: tab strips and tables swipe without a visible bar. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+/* On phones and tablets no scrollbar is shown anywhere. */
+@media (max-width: 1023px) {
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Soft fade at the right edge of swipeable tab strips on phones, instead of a hard cut. */
+@media (max-width: 767px) {
+  .fade-x {
+    -webkit-mask-image: linear-gradient(to right, #000 82%, transparent);
+    mask-image: linear-gradient(to right, #000 82%, transparent);
+    padding-right: 24px;
+  }
+}
