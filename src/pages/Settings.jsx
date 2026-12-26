@@ -1,5 +1,5 @@
 // App settings: everything in the Black Petals app that doesn't come from Shopify.
-// Read by the app (lib/appConfig.ts) the next time it opens. The home screen has its own page (App home).
+// Read by the app (lib/appConfig.ts) the next time it opens. The app's pages are edited in the App builder.
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -9,7 +9,7 @@ import {
 import PageHeader from '../components/PageHeader'
 import Toggle from '../components/Toggle'
 import { Field } from '../components/Field'
-import { LinkInput, IconBtn, AddButton } from '../components/AppFields'
+import { AppPages, LinkInput, IconBtn, AddButton } from '../components/AppFields'
 import { useAppSettings, useSaveAppSettings, useCollections } from '../lib/queries'
 import { EMIRATES } from '../config/appContract'
 import { isShown, isTabShown } from '../config/hiddenFeatures'
@@ -68,6 +68,7 @@ export default function Settings() {
   const p = { cfg, set, collections, live: !!colData && !colData.demo }
 
   return (
+    <AppPages.Provider value={cfg.pages.custom}>
     <div className="flex flex-col gap-4 pb-16">
       <PageHeader title="App settings" scoped={false} demo={data?.demo} subtitle="Controls the Black Petals app. Products, prices and orders come from Shopify; everything else is set here.">
         {dirty && (
@@ -108,7 +109,7 @@ export default function Settings() {
             </button>
           ))}
           <Link to="/" className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-[13px] text-neutral-600 hover:bg-white/60 lg:mt-2 lg:border-t lg:border-black/5 lg:pt-3">
-            <LayoutTemplate size={15} className="text-neutral-500" /> Home screen <ArrowRight size={12} className="text-neutral-400" />
+            <LayoutTemplate size={15} className="text-neutral-500" /> App builder <ArrowRight size={12} className="text-neutral-400" />
           </Link>
         </nav>
 
@@ -124,6 +125,7 @@ export default function Settings() {
         </div>
       </div>
     </div>
+    </AppPages.Provider>
   )
 }
 
@@ -295,7 +297,7 @@ function MenuTab({ cfg, set, collections }) {
         <AddButton onClick={() => set('menu', [...menu, { id: uidc('menu'), icon: 'local-florist', label: 'New item', enabled: true, badge: '', link: { type: 'collection', value: collections[0]?.handle ?? '' } }])}>Add menu item</AddButton>
       </Card>
 
-      <Card title="Quick actions" hint="The colourful shortcut cards on the home screen. Show or hide the whole row in App home.">
+      <Card title="Quick actions" hint="The colourful shortcut cards on the home screen. Show or hide the whole row in the App builder.">
         <ul className="flex flex-col gap-2">
           {qa.map((q, i) => (
             <Row

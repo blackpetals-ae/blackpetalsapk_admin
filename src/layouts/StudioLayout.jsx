@@ -1,12 +1,12 @@
-// The App Studio frame: same look as the admin portal, with only the two app editors.
+// The App Studio frame: menu on the left, the App builder or App settings on the right.
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { LayoutTemplate, SlidersHorizontal, Smartphone, Menu, X, LogOut, ExternalLink } from 'lucide-react'
+import { LayoutTemplate, SlidersHorizontal, Smartphone, Menu, X, LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { isTabShown } from '../config/hiddenFeatures'
 
 export const NAV = [
-  { to: '/', icon: LayoutTemplate, label: 'App home', hint: 'Banners, categories, offers' },
+  { to: '/', icon: LayoutTemplate, label: 'App builder', hint: 'Home and other app pages' },
   { to: '/settings', icon: SlidersHorizontal, label: 'App settings', hint: isTabShown('ordering') ? 'Ordering, menu, texts, support' : 'Menu, texts, support' },
 ]
 
@@ -15,8 +15,6 @@ const SETTINGS_TABS = [
   ['ordering', 'Ordering'], ['menu', 'Menu & shortcuts'], ['collections', 'Collections'], ['product', 'Product & cart'],
   ['texts', 'Texts'], ['support', 'Support & links'], ['updates', 'App updates'], ['branches', 'Branches'],
 ].filter(([k]) => isTabShown(k))
-
-const ADMIN_URL = import.meta.env.VITE_ADMIN_URL || 'https://blackpetal-admin.pages.dev'
 
 function IconRail() {
   const { user } = useAuth()
@@ -95,9 +93,6 @@ function Sidebar({ className = 'hidden lg:flex w-60', onNavigate }) {
       </div>
 
       <div className="mt-auto flex flex-col gap-1 px-2.5">
-        <a href={ADMIN_URL} target="_blank" rel="noreferrer" className="flex items-center gap-2 py-1.5 text-[12px] text-neutral-500 hover:text-ink">
-          <ExternalLink size={13} /> Open admin portal
-        </a>
         <div className="truncate text-[11px] text-neutral-400">{demoLogin ? 'Demo mode · logins not set up' : user?.email}</div>
         {!demoLogin && (
           <button onClick={signOut} className="flex items-center gap-2 py-1.5 text-[12px] text-neutral-400 hover:text-ink">

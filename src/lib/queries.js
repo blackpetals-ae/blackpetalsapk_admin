@@ -23,7 +23,13 @@ export const useDiscounts = () =>
 export const useAppSettings = () =>
   useQuery({ queryKey: ['config'], queryFn: withDemo(() => api('config'), () => ({ config: DEFAULT_APP_CONFIG, saved: false })) })
 
-// Shopify collections for the App home pickers (rarely change, so cached for 5 minutes).
+// The App builder's saved draft and earlier versions.
+export const useLayoutHistory = () =>
+  useQuery({ queryKey: ['layout'], queryFn: withDemo(() => api('layout'), () => ({ draft: null, versions: [] })) })
+
+export const loadVersion = (id) => api(`layout?version=${encodeURIComponent(id)}`)
+
+// Shopify collections for the App builder pickers (rarely change, so cached for 5 minutes).
 
 export const useCollections = () =>
   useQuery({ queryKey: ['collections'], staleTime: 300_000, queryFn: withDemo(() => api('collections'), () => ({ collections: mock.collections })) })
@@ -33,8 +39,9 @@ function useAction(fn, { invalidate, success }) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => {
+    onSuccess: (result) => {
       toast.success(success)
+      if (result?.historyFailed) toast.error('Published, but this version could not be added to the history.')
       invalidate.forEach((k) => qc.invalidateQueries({ queryKey: [k] }))
     },
     onError: (e) => toast.error(e.notConfigured ? 'Demo mode — connect Shopify to save changes.' : e.message),
@@ -43,6 +50,14 @@ function useAction(fn, { invalidate, success }) {
 
 export const useSaveAppSettings = () =>
   useAction((config) => api('config', { method: 'PUT', body: { config } }), { invalidate: ['config'], success: 'Saved — the app shows it next time it opens' })
+
+export const usePublishLayout = () =>
+  useAction((layout) => api('layout', { method: 'PUT', body: { layout } }), { invalidate: ['config', 'layout'], success: 'Published — the app shows it next time it opens' })
+
+export const useSaveDraft = () =>
+  useAction((layout) => api('layout', { method: 'PUT', body: { layout, draft: true } }), { invalidate: ['layout'], success: 'Draft saved. Customers don’t see it yet.' })
+
+export const useDeleteDraft = () => useAction(() => api('layout', { method: 'DELETE' }), { invalidate: ['layout'], success: 'Draft deleted' })
 
 // Upload an image file to Shopify Files and get its link back.
 export async function uploadImage(file) {

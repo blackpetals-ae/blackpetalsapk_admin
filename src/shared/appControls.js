@@ -34,7 +34,7 @@ export const DEFAULT_CONTROLS = {
 
   // Words the app shows.
   brand: {
-    appName: 'Black Petals',
+    appName: 'Black Petals Flowers',
     headerLocation: 'Dubai, UAE',
     drawerTagline: 'Fresh Flowers Delivered',
     splashTagline: 'Happiness Delivered Fresh',

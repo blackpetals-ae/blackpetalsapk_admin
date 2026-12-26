@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 // Runs the /api handlers inside `npm run dev`, so App Studio works locally
-// exactly as it does on Cloudflare Pages (functions/api/[[path]].js).
+// exactly as it does on Cloudflare (worker/index.js).
 function localApi() {
   return {
     name: 'local-api',

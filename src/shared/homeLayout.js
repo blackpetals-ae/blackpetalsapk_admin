@@ -1,8 +1,10 @@
-// The app's home screen, as an ordered list of sections the admin edits in "App home".
-// Must match the app's lib/homeLayout.ts. Stored inside the app config as `home.sections`.
+// The sections an app page is built from, and the home screen (an ordered list of them).
+// Must match the app's lib/homeLayout.ts. Home is stored in the app config as `home.sections`;
+// the other pages are in pages.js.
 //
 // Links decide what happens when a customer taps something:
 //   { type: 'none' } | { type: 'collection', value: '<shopify handle>' } | { type: 'screen', value: '<app route>' }
+//   | { type: 'page', value: '<id of a page made in the App builder>' }
 //   | { type: 'url', value: 'https://…' } (opens the browser) | { type: 'support' } (WhatsApp, else phone, else email)
 
 export const DEFAULT_BANNER_IMAGE =
@@ -26,6 +28,7 @@ export const LINK_TYPES = [
   ['none', 'Nothing'],
   ['collection', 'Collection'],
   ['screen', 'App screen'],
+  ['page', 'My page'],
   ['url', 'Web link'],
   ['support', 'Contact us'],
 ]
@@ -33,6 +36,31 @@ export const LINK_TYPES = [
 export const OFFER_COLORS = ['#d60407', '#7e22ce', '#ea580c', '#16a34a', '#0284c7', '#111113']
 
 export const uid = (p = 's') => `${p}-${Math.random().toString(36).slice(2, 8)}`
+
+// How a section can be styled. The defaults are the app's normal look.
+export const DEFAULT_STYLE = { background: '', textColor: '', titleSize: 'm', shape: 'rounded' }
+
+// The style options each type offers. Types that aren't listed have none.
+export const STYLE_FIELDS = {
+  announcement: ['textColor', 'shape'],
+  slider: ['background', 'titleSize', 'shape'],
+  quickActions: ['background', 'textColor', 'titleSize', 'shape'],
+  categories: ['background', 'textColor', 'titleSize', 'shape'],
+  offers: ['background', 'textColor', 'titleSize', 'shape'],
+  products: ['background', 'textColor', 'titleSize', 'shape'],
+  image: ['background', 'shape'],
+  text: ['background', 'textColor', 'titleSize'],
+  video: ['background', 'textColor', 'titleSize', 'shape'],
+  countdown: ['textColor', 'titleSize', 'shape'],
+  tiles: ['background', 'textColor', 'titleSize', 'shape'],
+}
+
+export const IMAGE_SIZES = [
+  ['strip', 'Thin strip', 3],
+  ['wide', 'Wide', 16 / 9],
+  ['square', 'Square', 1],
+  ['tall', 'Tall', 4 / 5],
+]
 
 export const SECTION_TYPES = {
   announcement: {
@@ -60,6 +88,36 @@ export const SECTION_TYPES = {
     label: 'Offers & promotions',
     hint: 'Promotion cards with a discount code and dates.',
     make: () => ({ id: uid('offers'), type: 'offers', enabled: true, title: 'Offers for you', items: [makeOffer()] }),
+  },
+  image: {
+    label: 'Image',
+    hint: 'One picture, which can open something when tapped.',
+    make: () => ({ id: uid('image'), type: 'image', enabled: true, image: '', size: 'wide', link: { type: 'none' } }),
+  },
+  text: {
+    label: 'Text',
+    hint: 'A heading, a paragraph and an optional button.',
+    make: () => ({ id: uid('text'), type: 'text', enabled: true, title: 'Your heading', body: '', align: 'left', button: '', link: { type: 'none' } }),
+  },
+  video: {
+    label: 'Video',
+    hint: 'A cover picture with a play button. It opens your YouTube or web video.',
+    make: () => ({ id: uid('video'), type: 'video', enabled: true, title: '', image: '', url: '' }),
+  },
+  countdown: {
+    label: 'Countdown timer',
+    hint: 'Counts down to a day and time, then disappears.',
+    make: () => ({ id: uid('timer'), type: 'countdown', enabled: true, title: 'Sale ends in', endsAt: '', color: '#d60407', link: { type: 'none' } }),
+  },
+  tiles: {
+    label: 'Collection tiles',
+    hint: 'Small pictures with a name below, in a row or a grid.',
+    make: () => ({ id: uid('tiles'), type: 'tiles', enabled: true, title: 'Shop by flower', layout: 'row', items: [] }),
+  },
+  spacer: {
+    label: 'Space or line',
+    hint: 'Empty space between sections, with or without a thin line.',
+    make: () => ({ id: uid('space'), type: 'spacer', enabled: true, height: 24, line: false }),
   },
   products: {
     label: 'Product row',
@@ -118,10 +176,10 @@ export function defaultHome(banner) {
         slides: [
           makeSlide({
             id: 'slide-main',
-            title: b.title ?? "Valentine's Special",
-            subtitle: b.subtitle ?? 'Get 25% Off Today',
+            title: b.title ?? 'New Year Special',
+            subtitle: b.subtitle ?? 'Start 2027 with fresh flowers',
             image: b.image || DEFAULT_BANNER_IMAGE,
-            link: b.collection ? { type: 'collection', value: b.collection } : { type: 'screen', value: '/category' },
+            link: b.collection ? { type: 'collection', value: b.collection } : banner ? { type: 'screen', value: '/category' } : { type: 'collection', value: 'new-year-collection' },
           }),
         ],
       },
@@ -150,6 +208,9 @@ export function scheduleLabel(item, now = new Date()) {
   return 'Showing'
 }
 
+// Time left on a countdown. The day and time are UAE time (YYYY-MM-DDTHH:MM).
+export const timeLeft = (endsAt, now = Date.now()) => Math.max(0, (Date.parse(`${endsAt}:00+04:00`) || 0) - now)
+
 // Older app versions only know the single `banner`: keep it in step with the first live slide.
 export function legacyBanner(home) {
   const slider = home.sections.find((s) => s.type === 'slider' && s.enabled)
@@ -165,7 +226,8 @@ export function legacyBanner(home) {
 }
 
 // Problems that should stop a save, phrased for the admin.
-export function homeProblems(home) {
+// `pageIds` are the pages made in the App builder, to catch links to a deleted one.
+export function homeProblems(home, pageIds) {
   const out = []
   for (const s of home.sections) {
     const name = s.title || SECTION_TYPES[s.type]?.label
@@ -173,6 +235,16 @@ export function homeProblems(home) {
     if (s.type === 'products' && s.enabled && !s.collection) out.push(`${name}: choose a collection`)
     if (s.type === 'categories' && s.source === 'custom' && s.enabled && !s.items.length) out.push(`${name}: add at least one category`)
     if (s.type === 'announcement' && s.enabled && !s.text.trim()) out.push('Announcement bar: add some text')
+    if (s.type === 'image' && s.enabled && !s.image) out.push('Image: add a picture')
+    if (s.type === 'text' && s.enabled && !s.title.trim() && !s.body.trim()) out.push('Text: write a heading or a paragraph')
+    if (s.type === 'video' && s.enabled && !s.image) out.push('Video: add a cover picture')
+    if (s.type === 'video' && s.enabled && !/^https:\/\/\S+$/i.test(s.url)) out.push('Video: paste a link that starts with https://')
+    if (s.type === 'countdown' && s.enabled && !s.endsAt) out.push(`${name}: choose when it ends`)
+    if (s.type === 'tiles' && s.enabled && !s.items.length) out.push(`${name}: add at least one tile`)
+    if (pageIds && s.enabled) {
+      const links = [s, ...(s.slides || []), ...(s.items || [])].map((x) => x.link)
+      if (links.some((l) => l?.type === 'page' && !pageIds.includes(l.value))) out.push(`${name}: a link opens a page that doesn't exist. Choose another`)
+    }
     for (const x of [...(s.slides || []), ...(s.type === 'offers' ? s.items : [])]) {
       if (x.startsAt && x.endsAt && x.endsAt < x.startsAt) out.push(`${name}: "${x.title}" ends before it starts`)
     }
