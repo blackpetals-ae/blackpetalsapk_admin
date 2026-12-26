@@ -1,12 +1,13 @@
 // "App builder": the super admin builds the pages of the mobile app from sections, in any order.
 // A draft is only seen here. Publishing puts it in the app config; the app shows it next time it opens.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Save, Plus, Undo2, X, Smartphone, History, FileText, Trash2 } from 'lucide-react'
+import { Plus, X, Smartphone, History, FileText, Trash2 } from 'lucide-react'
 import { arrayMove } from '@dnd-kit/sortable'
 import toast from 'react-hot-toast'
 import PageHeader from '../components/PageHeader'
 import { Field } from '../components/Field'
 import { AppPages } from '../components/AppFields'
+import UnsavedBar from '../components/UnsavedBar'
 import AppPreview from '../components/builder/AppPreview'
 import SectionEditor from '../components/builder/SectionEditor'
 import SectionList, { sectionName } from '../components/builder/SectionList'
@@ -14,6 +15,7 @@ import { SECTION_ICONS } from '../components/builder/icons'
 import {
   useAppSettings, useCollections, useLayoutHistory, usePublishLayout, useSaveDraft, useDeleteDraft, loadVersion,
 } from '../lib/queries'
+import { useUnsaved } from '../lib/unsaved'
 import { SECTION_TYPES, uid } from '../shared/homeLayout'
 import { BUILT_IN_PAGES, layoutProblems, makePage, partOf, withPageDefaults, withParts } from '../shared/pages'
 
@@ -26,11 +28,6 @@ export default function Builder() {
   const { data, isLoading } = useAppSettings()
   const { data: history, isLoading: historyLoading, isError: historyError } = useLayoutHistory()
   const { data: colData } = useCollections()
-  const publish = usePublishLayout()
-  const saveDraft = useSaveDraft()
-  const deleteDraft = useDeleteDraft()
-  const [layout, setLayout] = useState(null)
-  const [saved, setSaved] = useState(null) // what was last loaded or saved, to know what is unsaved
   const [page, setPage] = useState('home')
   const [selected, setSelected] = useState(null)
   const [adding, setAdding] = useState(false)
@@ -39,34 +36,25 @@ export default function Builder() {
   const editorRef = useRef(null)
   const collections = colData?.collections ?? []
 
-  const published = useMemo(() => (data?.config ? layoutOf(data.config) : null), [data])
-
-  const load = (next) => {
-    setLayout(structuredClone(next))
-    setSaved(structuredClone(next))
-  }
-
+  const published = useMemo(() => (data?.config ? layoutOf(data.config) : undefined), [data])
   // Open the draft when there is one, else what customers see now.
-  useEffect(() => {
-    if (layout || !published || historyLoading) return
-    const start = history?.draft ? layoutOf(history.draft.layout) : published
-    load(start)
-    const fromLink = window.location.hash.slice(1) // e.g. /#offers opens that section
-    const list = start.home.sections
-    setSelected((list.find((s) => s.id === fromLink || s.type === fromLink) ?? list.find((s) => s.type === 'slider') ?? list[0])?.id)
-  }, [layout, published, history, historyLoading])
+  const start = useMemo(() => (historyLoading ? undefined : history?.draft ? layoutOf(history.draft.layout) : published), [history, historyLoading, published])
+  const { value: layout, set: setLayout, discard, saved, unsaved, outdated } = useUnsaved('builder', start, layoutOf)
+  const publish = usePublishLayout(saved)
+  const saveDraft = useSaveDraft(saved)
+  const deleteDraft = useDeleteDraft(discard)
 
-  const unsaved = useMemo(() => !!layout && !same(layout, saved), [layout, saved])
+  const opened = useRef(false)
+  useEffect(() => {
+    if (opened.current || !layout) return
+    opened.current = true
+    const fromLink = window.location.hash.slice(1) // e.g. /#offers opens that section
+    const list = layout.home.sections
+    setSelected((list.find((s) => s.id === fromLink || s.type === fromLink) ?? list.find((s) => s.type === 'slider') ?? list[0])?.id)
+  }, [layout])
+
   const differs = useMemo(() => !!layout && !same(layout, published), [layout, published])
   const problems = useMemo(() => (layout ? layoutProblems(layout) : []), [layout])
-
-  // Warn before leaving with unsaved changes.
-  useEffect(() => {
-    if (!unsaved) return
-    const h = (e) => e.preventDefault()
-    window.addEventListener('beforeunload', h)
-    return () => window.removeEventListener('beforeunload', h)
-  }, [unsaved])
 
   if (isLoading || historyLoading || !layout) return <p className="py-10 text-center text-[13px] text-neutral-400">Loading the app layout…</p>
 
@@ -145,9 +133,8 @@ export default function Builder() {
   }
   const dropDraft = () => {
     if (!confirm('Delete the draft and go back to what customers see now?')) return
-    deleteDraft.mutate(undefined, { onSuccess: () => load(published) })
+    deleteDraft.mutate()
   }
-  const keepAsSaved = (sent) => ({ onSuccess: () => setSaved(sent) })
 
   const busy = publish.isPending || saveDraft.isPending || deleteDraft.isPending
   const preview = (onSelect) => (
@@ -163,20 +150,9 @@ export default function Builder() {
     <AppPages.Provider value={layout.pages.custom}>
       <div className="flex flex-col gap-4 pb-16">
         <PageHeader title="App builder" demo={data?.demo} subtitle="Build the pages of the Black Petals app. Customers see changes after you publish, the next time they open the app.">
-          {unsaved && <button onClick={() => setLayout(structuredClone(saved))} className={smallButton}><Undo2 size={13} /> Discard changes</button>}
+          {!unsaved && !differs && <span className="text-[12px] text-neutral-500">Everything is published</span>}
           <button onClick={() => setShowHistory(true)} className={smallButton}><History size={13} /> Earlier versions</button>
           <button onClick={() => setShowPreview(true)} className={`${smallButton} 2xl:hidden`}><Smartphone size={13} /> Preview</button>
-          <button disabled={!unsaved || busy} onClick={() => saveDraft.mutate(layout, keepAsSaved(layout))} className={smallButton}>
-            <FileText size={13} /> {saveDraft.isPending ? 'Saving…' : 'Save draft'}
-          </button>
-          <button
-            disabled={!differs || busy || problems.length > 0}
-            onClick={() => publish.mutate(layout, keepAsSaved(layout))}
-            title={problems[0]}
-            className="flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[12px] font-medium text-white disabled:opacity-40"
-          >
-            <Save size={14} /> {publish.isPending ? 'Publishing…' : differs ? 'Publish to app' : 'Published'}
-          </button>
         </PageHeader>
 
         {historyError && (
@@ -260,6 +236,25 @@ export default function Builder() {
             {preview(setSelected)}
           </section>
         </div>
+
+        {(unsaved || differs) && (
+          <UnsavedBar
+            title={unsaved ? 'Unsaved changes in the App builder' : 'Your draft is not published yet'}
+            note={unsaved ? 'Kept on this computer while you use other pages. Customers don’t see them until you publish.' : 'Customers still see the last published version.'}
+            warning={outdated && 'The saved layout changed after you started. Publishing replaces it with yours.'}
+            blocked={problems[0]}
+            publishing={publish.isPending}
+            busy={busy}
+            onPublish={() => publish.mutate(layout)}
+            onDiscard={unsaved && (() => confirm('Discard all unsaved changes in the App builder?') && discard())}
+          >
+            {unsaved && (
+              <button disabled={busy} onClick={() => saveDraft.mutate(layout)} className="flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-2 text-[12px] hover:bg-white/10 disabled:opacity-40">
+                <FileText size={13} /> {saveDraft.isPending ? 'Saving…' : 'Save draft'}
+              </button>
+            )}
+          </UnsavedBar>
+        )}
 
         {showPreview && (
           <Overlay onClose={() => setShowPreview(false)} className="2xl:hidden">

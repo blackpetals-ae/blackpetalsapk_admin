@@ -1,9 +1,10 @@
 // The sections of a page, top to bottom. Drag the handle (or use the arrows) to change the order.
-import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
-import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { DndContext, closestCenter } from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { ArrowUp, ArrowDown, Eye, EyeOff, GripVertical, Lock } from 'lucide-react'
 import { IconBtn } from '../AppFields'
+import { useDragSensors } from '../../lib/drag'
 import { SECTION_TYPES } from '../../shared/homeLayout'
 import { partOf } from '../../shared/pages'
 import { iconFor } from './icons'
@@ -32,11 +33,7 @@ function summary(page, s) {
 }
 
 export default function SectionList({ page, sections, selected, onSelect, onMove, onToggle }) {
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  )
+  const sensors = useDragSensors()
   const locked = sections.filter((s) => partOf(page, s)?.locked).length
   const onDragEnd = ({ active, over }) => {
     if (over && active.id !== over.id) onMove(sections.findIndex((s) => s.id === active.id), sections.findIndex((s) => s.id === over.id))

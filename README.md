@@ -14,6 +14,7 @@ Everything is in Shopify, as metaobjects:
 | `bp_app_layout` / `v-…` | The last 20 published layouts | Only this website |
 
 App settings and the App builder publish separately: saving one never changes the other.
+Unsaved changes on both pages are kept in the browser (`src/lib/unsaved.js`) until they are published or discarded.
 Only super admins (Supabase logins) can sign in. Set these in `.env` on your computer, and in Cloudflare
 for the live website:
 

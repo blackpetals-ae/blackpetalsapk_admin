@@ -35,11 +35,15 @@ export const useCollections = () =>
   useQuery({ queryKey: ['collections'], staleTime: 300_000, queryFn: withDemo(() => api('collections'), () => ({ collections: mock.collections })) })
 
 // Mutations: show a toast, refresh the affected lists. In demo mode explain why nothing saved.
-function useAction(fn, { invalidate, success }) {
+// `apply` puts what was sent in the cache, so pages show it before the refresh is back.
+// `onSaved` runs even when the page that started the save is no longer open.
+function useAction(fn, { invalidate, success, apply, onSaved }) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
-    onSuccess: (result) => {
+    onSuccess: (result, sent) => {
+      apply?.(qc, sent, result)
+      onSaved?.(sent)
       toast.success(success)
       if (result?.historyFailed) toast.error('Published, but this version could not be added to the history.')
       invalidate.forEach((k) => qc.invalidateQueries({ queryKey: [k] }))
@@ -48,16 +52,33 @@ function useAction(fn, { invalidate, success }) {
   })
 }
 
-export const useSaveAppSettings = () =>
-  useAction((config) => api('config', { method: 'PUT', body: { config } }), { invalidate: ['config'], success: 'Saved — the app shows it next time it opens' })
+const patchConfig = (qc, patch) => qc.setQueryData(['config'], (old) => old && { ...old, config: { ...old.config, ...patch } })
+const setDraft = (qc, draft) => qc.setQueryData(['layout'], (old) => old && { ...old, draft })
 
-export const usePublishLayout = () =>
-  useAction((layout) => api('layout', { method: 'PUT', body: { layout } }), { invalidate: ['config', 'layout'], success: 'Published — the app shows it next time it opens' })
+export const useSaveAppSettings = (onSaved) =>
+  useAction((config) => api('config', { method: 'PUT', body: { config } }), { invalidate: ['config'], success: 'Published. The app shows it next time it opens.', apply: patchConfig, onSaved })
 
-export const useSaveDraft = () =>
-  useAction((layout) => api('layout', { method: 'PUT', body: { layout, draft: true } }), { invalidate: ['layout'], success: 'Draft saved. Customers don’t see it yet.' })
+export const usePublishLayout = (onSaved) =>
+  useAction((layout) => api('layout', { method: 'PUT', body: { layout } }), {
+    invalidate: ['config', 'layout'],
+    success: 'Published. The app shows it next time it opens.',
+    apply: (qc, layout) => {
+      patchConfig(qc, layout)
+      setDraft(qc, null)
+    },
+    onSaved,
+  })
 
-export const useDeleteDraft = () => useAction(() => api('layout', { method: 'DELETE' }), { invalidate: ['layout'], success: 'Draft deleted' })
+export const useSaveDraft = (onSaved) =>
+  useAction((layout) => api('layout', { method: 'PUT', body: { layout, draft: true } }), {
+    invalidate: ['layout'],
+    success: 'Draft saved. Customers don’t see it yet.',
+    apply: (qc, layout, { at }) => setDraft(qc, { layout, at }),
+    onSaved,
+  })
+
+export const useDeleteDraft = (onSaved) =>
+  useAction(() => api('layout', { method: 'DELETE' }), { invalidate: ['layout'], success: 'Draft deleted', apply: (qc) => setDraft(qc, null), onSaved })
 
 // Upload an image file to Shopify Files and get its link back.
 export async function uploadImage(file) {

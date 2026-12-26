@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import Toggle from '../Toggle'
 import { Field } from '../Field'
 import { LinkInput, IconBtn, AddButton } from '../AppFields'
+import { CollectionChecklist } from '../CollectionPicker'
 import { useDiscounts, uploadImage } from '../../lib/queries'
 import { SECTION_TYPES, STYLE_FIELDS, DEFAULT_STYLE, IMAGE_SIZES, OFFER_COLORS, makeSlide, makeOffer, makeCategory, scheduleLabel } from '../../shared/homeLayout'
 import { partOf } from '../../shared/pages'
@@ -256,9 +257,12 @@ function CategoriesEditor({ s, update, collections }) {
 function CardList({ s, update, collections, withSubtitle }) {
   const setItems = (fn) => update({ items: fn(s.items) })
   const setItem = (id, patch) => setItems((l) => l.map((x) => (x.id === id ? { ...x, ...patch } : x)))
-  const addFrom = (handle) => {
-    const c = collections.find((x) => x.handle === handle)
-    if (c) setItems((l) => [...l, makeCategory({ name: c.title, subtitle: c.count != null ? `${c.count} Items` : '', link: { type: 'collection', value: c.handle } })])
+  const opens = (x, handle) => x.link?.type === 'collection' && x.link.value === handle
+  const toggle = (c, on) => {
+    if (on) return setItems((l) => [...l, makeCategory({ name: c.title, subtitle: c.count != null ? `${c.count} Items` : '', link: { type: 'collection', value: c.handle } })])
+    const own = s.items.some((x) => opens(x, c.handle) && x.image)
+    if (own && !confirm(`Remove “${c.title}” and the picture you added to it?`)) return
+    setItems((l) => l.filter((x) => !opens(x, c.handle)))
   }
   return (
     <>
@@ -281,13 +285,8 @@ function CardList({ s, update, collections, withSubtitle }) {
           </div>
         </ItemCard>
       ))}
-      <div className="flex flex-wrap gap-2">
-        <select className="input flex-1" value="" onChange={(e) => addFrom(e.target.value)}>
-          <option value="">+ Add a collection…</option>
-          {collections.map((c) => <option key={c.handle} value={c.handle}>{c.title}</option>)}
-        </select>
-        <AddButton onClick={() => setItems((l) => [...l, makeCategory()])}>Blank item</AddButton>
-      </div>
+      <CollectionChecklist label="this section" checked={s.items.filter((x) => x.link?.type === 'collection').map((x) => x.link.value)} onToggle={toggle} startOpen={s.items.length === 0} />
+      <AddButton onClick={() => setItems((l) => [...l, makeCategory()])}>Blank item</AddButton>
     </>
   )
 }
