@@ -14,7 +14,8 @@ Everything is in Shopify, as metaobjects:
 | `bp_app_layout` / `v-…` | The last 20 published layouts | Only this website |
 
 App settings and the App builder publish separately: saving one never changes the other.
-Only super admins (Supabase logins) can sign in. Set these in `.env`:
+Only super admins (Supabase logins) can sign in. Set these in `.env` on your computer, and in Cloudflare
+for the live website:
 
 | Variable | What |
 |---|---|
@@ -28,9 +29,13 @@ Without them it runs in demo mode with sample data.
 npm install
 npm run dev        # http://localhost:5174
 npm run build
-npm run deploy     # Cloudflare Pages project "blackpetal-app-studio"
+npm run deploy     # Cloudflare Worker "blackpetalsapk-admin"
 ```
-On Cloudflare, add the server variables under the Pages project's **Settings → Variables and Secrets**.
+
+## Hosting
+The Cloudflare Worker `blackpetalsapk-admin` is connected to this repo: merging to `main` publishes the website.
+Add the variables above under the Worker's **Settings → Variables and Secrets** (not the build variables), with
+type **Secret** for `SHOPIFY_CLIENT_SECRET` and `SUPABASE_SERVICE_ROLE_KEY`. Never put real keys in this repo.
 
 ## Keep in step with the app
 `src/shared/homeLayout.js`, `pages.js`, `appControls.js` and `appConfig.js` describe what the mobile app

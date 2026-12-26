@@ -1,4 +1,15 @@
-name = "blackpetal-app-studio"
-pages_build_output_dir = "dist"
+# Cloudflare Worker that serves the website (dist) and its /api. The name must match the Worker in Cloudflare.
+name = "blackpetalsapk-admin"
+main = "worker/index.js"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
+# Keep the variables set in the Cloudflare dashboard when a new version is deployed.
+keep_vars = true
+
+[build]
+command = "npm run build"
+
+[assets]
+directory = "dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
