@@ -3,17 +3,18 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { LayoutTemplate, SlidersHorizontal, Smartphone, Menu, X, LogOut, ExternalLink } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { isTabShown } from '../config/hiddenFeatures'
 
 export const NAV = [
   { to: '/', icon: LayoutTemplate, label: 'App home', hint: 'Banners, categories, offers' },
-  { to: '/settings', icon: SlidersHorizontal, label: 'App settings', hint: 'Ordering, menu, texts, support' },
+  { to: '/settings', icon: SlidersHorizontal, label: 'App settings', hint: isTabShown('ordering') ? 'Ordering, menu, texts, support' : 'Menu, texts, support' },
 ]
 
 // Jump straight to a settings tab.
 const SETTINGS_TABS = [
   ['ordering', 'Ordering'], ['menu', 'Menu & shortcuts'], ['collections', 'Collections'], ['product', 'Product & cart'],
   ['texts', 'Texts'], ['support', 'Support & links'], ['updates', 'App updates'], ['branches', 'Branches'],
-]
+].filter(([k]) => isTabShown(k))
 
 const ADMIN_URL = import.meta.env.VITE_ADMIN_URL || 'https://blackpetal-admin.pages.dev'
 
@@ -46,6 +47,8 @@ function IconRail() {
 function Sidebar({ className = 'hidden lg:flex w-60', onNavigate }) {
   const { user, signOut, demoLogin } = useAuth()
   const { pathname, hash } = useLocation()
+  // Without a valid #tab the settings page opens on its first tab.
+  const currentTab = SETTINGS_TABS.some(([k]) => k === hash.slice(1)) ? hash.slice(1) : SETTINGS_TABS[0][0]
   return (
     <aside className={`${className} no-scrollbar shrink-0 flex-col gap-5 overflow-y-auto pr-1`}>
       <div className="rounded-2xl border border-black/5 bg-white p-2">
@@ -76,7 +79,7 @@ function Sidebar({ className = 'hidden lg:flex w-60', onNavigate }) {
       <div className="flex flex-col gap-0.5">
         <div className="eyebrow mb-1 px-2.5">Settings</div>
         {SETTINGS_TABS.map(([k, l]) => {
-          const active = pathname === '/settings' && (hash.slice(1) || 'ordering') === k
+          const active = pathname === '/settings' && currentTab === k
           return (
             <NavLink
               key={k}

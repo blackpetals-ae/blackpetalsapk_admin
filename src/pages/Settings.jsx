@@ -12,6 +12,7 @@ import { Field } from '../components/Field'
 import { LinkInput, IconBtn, AddButton } from '../components/AppFields'
 import { useAppSettings, useSaveAppSettings, useCollections } from '../lib/queries'
 import { EMIRATES } from '../config/appContract'
+import { isShown, isTabShown } from '../config/hiddenFeatures'
 import { APP_ICONS, GRADIENTS, controlProblems, uidc } from '../shared/appControls'
 
 const TABS = [
@@ -23,7 +24,7 @@ const TABS = [
   ['support', 'Support & links', LifeBuoy],
   ['updates', 'App updates', RefreshCw],
   ['branches', 'Branches', Store],
-]
+].filter(([k]) => isTabShown(k))
 
 const move = (list, i, d) => {
   const j = i + d
@@ -38,7 +39,7 @@ export default function Settings() {
   const { data: colData } = useCollections()
   const save = useSaveAppSettings()
   const [cfg, setCfg] = useState(null)
-  const [tab, setTab] = useState(() => (TABS.some(([k]) => k === window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'ordering'))
+  const [tab, setTab] = useState(() => (TABS.some(([k]) => k === window.location.hash.slice(1)) ? window.location.hash.slice(1) : TABS[0][0]))
   const collections = colData?.collections ?? []
 
   useEffect(() => {
@@ -136,112 +137,122 @@ function Ordering({ cfg, set }) {
   const today = new Date().toLocaleDateString('en-CA')
   return (
     <>
-      <Card title="Taking orders" hint="Pause orders for holidays or when the shops are full. Customers can still browse.">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-panel px-4 py-3">
-          <div>
-            <div className="text-[13px] font-medium">{s.ordersOpen ? 'Orders are open' : 'Orders are paused'}</div>
-            <div className="text-[12px] text-neutral-500">{s.ordersOpen ? 'Customers can check out as normal.' : 'The checkout button is turned off and this message is shown.'}</div>
+      {isShown('pauseOrders') && (
+        <Card title="Taking orders" hint="Pause orders for holidays or when the shops are full. Customers can still browse.">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-panel px-4 py-3">
+            <div>
+              <div className="text-[13px] font-medium">{s.ordersOpen ? 'Orders are open' : 'Orders are paused'}</div>
+              <div className="text-[12px] text-neutral-500">{s.ordersOpen ? 'Customers can check out as normal.' : 'The checkout button is turned off and this message is shown.'}</div>
+            </div>
+            <Toggle checked={s.ordersOpen} onChange={(v) => set('store', { ordersOpen: v })} label="Accept orders" />
           </div>
-          <Toggle checked={s.ordersOpen} onChange={(v) => set('store', { ordersOpen: v })} label="Accept orders" />
-        </div>
-        {!s.ordersOpen && (
-          <Field label="Message customers see">
-            <textarea className="input min-h-[70px]" maxLength={160} value={s.closedMessage} onChange={(e) => set('store', { closedMessage: e.target.value })} />
-          </Field>
-        )}
-      </Card>
+          {!s.ordersOpen && (
+            <Field label="Message customers see">
+              <textarea className="input min-h-[70px]" maxLength={160} value={s.closedMessage} onChange={(e) => set('store', { closedMessage: e.target.value })} />
+            </Field>
+          )}
+        </Card>
+      )}
 
-      <Card title="Delivery dates" hint="Which days customers can pick at checkout.">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="How many days ahead">
-            <input type="number" min={1} max={60} className="input num" value={s.daysAhead} onChange={(e) => set('store', { daysAhead: Number(e.target.value) })} />
-          </Field>
-          <Field label="Same-day orders">
-            <select className="input" value={s.sameDayEnabled ? 'yes' : 'no'} onChange={(e) => set('store', { sameDayEnabled: e.target.value === 'yes' })}>
-              <option value="yes">Allowed</option>
-              <option value="no">Not allowed (from tomorrow)</option>
-            </select>
-          </Field>
-          <Field label="Same-day cutoff (UAE time)">
-            <input type="time" disabled={!s.sameDayEnabled} className="input num disabled:opacity-40" value={s.sameDayCutoff} onChange={(e) => set('store', { sameDayCutoff: e.target.value })} />
-          </Field>
-        </div>
-        <p className="text-[12px] text-neutral-500">
-          {s.sameDayEnabled ? (s.sameDayCutoff ? `After ${s.sameDayCutoff}, "Today" is no longer offered.` : 'Today can be chosen at any time of day.') : 'The earliest date is tomorrow.'}
-        </p>
+      {isShown('deliveryDates') && (
+        <Card title="Delivery dates" hint="Which days customers can pick at checkout.">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="How many days ahead">
+              <input type="number" min={1} max={60} className="input num" value={s.daysAhead} onChange={(e) => set('store', { daysAhead: Number(e.target.value) })} />
+            </Field>
+            <Field label="Same-day orders">
+              <select className="input" value={s.sameDayEnabled ? 'yes' : 'no'} onChange={(e) => set('store', { sameDayEnabled: e.target.value === 'yes' })}>
+                <option value="yes">Allowed</option>
+                <option value="no">Not allowed (from tomorrow)</option>
+              </select>
+            </Field>
+            <Field label="Same-day cutoff (UAE time)">
+              <input type="time" disabled={!s.sameDayEnabled} className="input num disabled:opacity-40" value={s.sameDayCutoff} onChange={(e) => set('store', { sameDayCutoff: e.target.value })} />
+            </Field>
+          </div>
+          <p className="text-[12px] text-neutral-500">
+            {s.sameDayEnabled ? (s.sameDayCutoff ? `After ${s.sameDayCutoff}, "Today" is no longer offered.` : 'Today can be chosen at any time of day.') : 'The earliest date is tomorrow.'}
+          </p>
 
-        <div className="eyebrow mt-2">Closed dates (holidays, fully booked)</div>
-        {s.blockedDates.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5">
-            {[...s.blockedDates].sort((a, b) => a.date.localeCompare(b.date)).map((b) => (
-              <li key={b.date} className={`flex items-center gap-1.5 rounded-full border border-black/10 bg-white py-1 pl-3 pr-1 text-[12px] ${b.date < today ? 'opacity-50' : ''}`}>
-                <span className="num">{b.date}</span>
-                {b.reason && <span className="text-neutral-500">· {b.reason}</span>}
-                <IconBtn title="Remove" onClick={() => set('store', { blockedDates: s.blockedDates.filter((x) => x.date !== b.date) })}><X size={12} /></IconBtn>
-              </li>
-            ))}
-          </ul>
-        )}
-        <form
-          className="flex flex-wrap gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!block.date || s.blockedDates.some((x) => x.date === block.date)) return
-            set('store', { blockedDates: [...s.blockedDates, { date: block.date, reason: block.reason.trim() }] })
-            setBlock({ date: '', reason: '' })
-          }}
-        >
-          <input type="date" min={today} className="input num" value={block.date} onChange={(e) => setBlock((b) => ({ ...b, date: e.target.value }))} />
-          <input className="input min-w-[160px] flex-1" maxLength={40} placeholder="Reason (optional), e.g. Eid holiday" value={block.reason} onChange={(e) => setBlock((b) => ({ ...b, reason: e.target.value }))} />
-          <button disabled={!block.date} className="flex items-center gap-1 rounded-lg border border-black/10 bg-white px-3 text-[12px] disabled:opacity-40"><Plus size={13} />Close date</button>
-        </form>
-      </Card>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="Delivery & pickup time slots">
-          <ul className="flex flex-col gap-1.5">
-            {cfg.timeSlots.map((x, i) => (
-              <li key={i} className="flex items-center gap-2">
-                <input className="input num flex-1" value={x} onChange={(e) => slots((l) => l.map((y, j) => (j === i ? e.target.value : y)))} />
-                <IconBtn title="Move up" disabled={i === 0} onClick={() => slots((l) => move(l, i, -1))}><ArrowUp size={13} /></IconBtn>
-                <IconBtn title="Remove" danger disabled={cfg.timeSlots.length === 1} onClick={() => slots((l) => l.filter((_, j) => j !== i))}><Trash2 size={13} /></IconBtn>
-              </li>
-            ))}
-          </ul>
-          <form onSubmit={(e) => { e.preventDefault(); if (newSlot.trim()) { slots((l) => [...l, newSlot.trim()]); setNewSlot('') } }} className="flex gap-2">
-            <input className="input num flex-1" value={newSlot} onChange={(e) => setNewSlot(e.target.value)} placeholder="9 PM – 12 AM" />
-            <button className="flex items-center gap-1 rounded-lg border border-black/10 bg-white px-3 text-[12px]"><Plus size={13} />Add</button>
+          <div className="eyebrow mt-2">Closed dates (holidays, fully booked)</div>
+          {s.blockedDates.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5">
+              {[...s.blockedDates].sort((a, b) => a.date.localeCompare(b.date)).map((b) => (
+                <li key={b.date} className={`flex items-center gap-1.5 rounded-full border border-black/10 bg-white py-1 pl-3 pr-1 text-[12px] ${b.date < today ? 'opacity-50' : ''}`}>
+                  <span className="num">{b.date}</span>
+                  {b.reason && <span className="text-neutral-500">· {b.reason}</span>}
+                  <IconBtn title="Remove" onClick={() => set('store', { blockedDates: s.blockedDates.filter((x) => x.date !== b.date) })}><X size={12} /></IconBtn>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form
+            className="flex flex-wrap gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!block.date || s.blockedDates.some((x) => x.date === block.date)) return
+              set('store', { blockedDates: [...s.blockedDates, { date: block.date, reason: block.reason.trim() }] })
+              setBlock({ date: '', reason: '' })
+            }}
+          >
+            <input type="date" min={today} className="input num" value={block.date} onChange={(e) => setBlock((b) => ({ ...b, date: e.target.value }))} />
+            <input className="input min-w-[160px] flex-1" maxLength={40} placeholder="Reason (optional), e.g. Eid holiday" value={block.reason} onChange={(e) => setBlock((b) => ({ ...b, reason: e.target.value }))} />
+            <button disabled={!block.date} className="flex items-center gap-1 rounded-lg border border-black/10 bg-white px-3 text-[12px] disabled:opacity-40"><Plus size={13} />Close date</button>
           </form>
         </Card>
+      )}
 
-        <Card title="Where we deliver" action={<Toggle checked={cfg.pickupEnabled} onChange={(v) => set('pickupEnabled', v)} label="Allow pickup" />}>
-          <p className="text-[12px] text-neutral-500">Emirates customers can choose for delivery.</p>
-          <div className="grid grid-cols-2 gap-1.5">
-            {EMIRATES.map((em) => (
-              <label key={em} className="flex items-center gap-2 rounded-lg border border-black/5 bg-panel px-2.5 py-2 text-[13px]">
-                <input
-                  type="checkbox"
-                  checked={cfg.emirates.includes(em)}
-                  onChange={(e) => set('emirates', e.target.checked ? EMIRATES.filter((x) => cfg.emirates.includes(x) || x === em) : cfg.emirates.filter((x) => x !== em))}
-                />
-                {em}
-              </label>
-            ))}
-          </div>
-        </Card>
+      <div className="grid gap-4 xl:grid-cols-2">
+        {isShown('timeSlots') && (
+          <Card title="Delivery & pickup time slots">
+            <ul className="flex flex-col gap-1.5">
+              {cfg.timeSlots.map((x, i) => (
+                <li key={i} className="flex items-center gap-2">
+                  <input className="input num flex-1" value={x} onChange={(e) => slots((l) => l.map((y, j) => (j === i ? e.target.value : y)))} />
+                  <IconBtn title="Move up" disabled={i === 0} onClick={() => slots((l) => move(l, i, -1))}><ArrowUp size={13} /></IconBtn>
+                  <IconBtn title="Remove" danger disabled={cfg.timeSlots.length === 1} onClick={() => slots((l) => l.filter((_, j) => j !== i))}><Trash2 size={13} /></IconBtn>
+                </li>
+              ))}
+            </ul>
+            <form onSubmit={(e) => { e.preventDefault(); if (newSlot.trim()) { slots((l) => [...l, newSlot.trim()]); setNewSlot('') } }} className="flex gap-2">
+              <input className="input num flex-1" value={newSlot} onChange={(e) => setNewSlot(e.target.value)} placeholder="9 PM – 12 AM" />
+              <button className="flex items-center gap-1 rounded-lg border border-black/10 bg-white px-3 text-[12px]"><Plus size={13} />Add</button>
+            </form>
+          </Card>
+        )}
+
+        {isShown('deliveryAreas') && (
+          <Card title="Where we deliver" action={<Toggle checked={cfg.pickupEnabled} onChange={(v) => set('pickupEnabled', v)} label="Allow pickup" />}>
+            <p className="text-[12px] text-neutral-500">Emirates customers can choose for delivery.</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {EMIRATES.map((em) => (
+                <label key={em} className="flex items-center gap-2 rounded-lg border border-black/5 bg-panel px-2.5 py-2 text-[13px]">
+                  <input
+                    type="checkbox"
+                    checked={cfg.emirates.includes(em)}
+                    onChange={(e) => set('emirates', e.target.checked ? EMIRATES.filter((x) => cfg.emirates.includes(x) || x === em) : cfg.emirates.filter((x) => x !== em))}
+                  />
+                  {em}
+                </label>
+              ))}
+            </div>
+          </Card>
+        )}
       </div>
 
-      <Card title="Cart & checkout">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label='Delivery line in the cart (e.g. "FREE" or "At checkout")'>
-            <input className="input" maxLength={20} value={s.cartDeliveryLabel} onChange={(e) => set('store', { cartDeliveryLabel: e.target.value })} />
+      {isShown('cartCheckout') && (
+        <Card title="Cart & checkout">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label='Delivery line in the cart (e.g. "FREE" or "At checkout")'>
+              <input className="input" maxLength={20} value={s.cartDeliveryLabel} onChange={(e) => set('store', { cartDeliveryLabel: e.target.value })} />
+            </Field>
+            <div className="flex items-end pb-2"><Toggle checked={s.couponsEnabled} onChange={(v) => set('store', { couponsEnabled: v })} label="Show the discount code box in the cart" /></div>
+          </div>
+          <Field label="Note under the checkout summary">
+            <input className="input" maxLength={140} value={s.checkoutNote} onChange={(e) => set('store', { checkoutNote: e.target.value })} />
           </Field>
-          <div className="flex items-end pb-2"><Toggle checked={s.couponsEnabled} onChange={(v) => set('store', { couponsEnabled: v })} label="Show the discount code box in the cart" /></div>
-        </div>
-        <Field label="Note under the checkout summary">
-          <input className="input" maxLength={140} value={s.checkoutNote} onChange={(e) => set('store', { checkoutNote: e.target.value })} />
-        </Field>
-      </Card>
+        </Card>
+      )}
     </>
   )
 }
@@ -425,11 +436,13 @@ function ProductTab({ cfg, set, collections }) {
         </div>
       </Card>
 
-      <Card title="Card message" hint="The personal message customers write for the gift card." action={<Toggle checked={p.messageEnabled} onChange={(v) => setP({ messageEnabled: v })} label="Allow card message" />}>
-        <Field label="Longest message (characters)">
-          <input type="number" min={20} max={1000} disabled={!p.messageEnabled} className="input num w-40 disabled:opacity-40" value={p.messageMaxLength} onChange={(e) => setP({ messageMaxLength: Number(e.target.value) })} />
-        </Field>
-      </Card>
+      {isShown('cardMessage') && (
+        <Card title="Card message" hint="The personal message customers write for the gift card." action={<Toggle checked={p.messageEnabled} onChange={(v) => setP({ messageEnabled: v })} label="Allow card message" />}>
+          <Field label="Longest message (characters)">
+            <input type="number" min={20} max={1000} disabled={!p.messageEnabled} className="input num w-40 disabled:opacity-40" value={p.messageMaxLength} onChange={(e) => setP({ messageMaxLength: Number(e.target.value) })} />
+          </Field>
+        </Card>
+      )}
     </>
   )
 }
