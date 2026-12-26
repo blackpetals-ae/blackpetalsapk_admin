@@ -64,14 +64,7 @@ export function withPageDefaults(saved) {
   return out
 }
 
-export function makePage(title) {
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30)
-  return {
-    id: uid(slug || 'page'),
-    title,
-    sections: [{ id: uid('text'), type: 'text', enabled: true, title, body: '', align: 'left', button: '', link: { type: 'none' } }],
-  }
-}
+export const makePage = (title) => ({ id: uid('page'), title, sections: [] })
 
 // Problems on any page that should stop a publish, phrased for the admin.
 export function layoutProblems({ home, pages }) {
