@@ -12,7 +12,7 @@ import {
 import { DEFAULT_STYLE, IMAGE_SIZES, isLive, timeLeft } from '../../shared/homeLayout'
 import { partOf } from '../../shared/pages'
 import { drawButton } from '../../shared/buttons'
-import { PRODUCT_BUTTONS_UNTIL, PRODUCT_NAME_BELOW_FROM, PRODUCT_PRICE_SIZE, addOnColumnsOf, addOnsOf, columnsOf, cornerOf, fitName, gridOf, productColumnsOf } from '../../shared/columns'
+import { PRODUCT_BUTTONS_UNTIL, PRODUCT_PRICE_SIZE, addOnColumnsOf, addOnsOf, columnsOf, cornerOf, fitName, productButtonOf, productColumnsOf, productGridOf } from '../../shared/columns'
 import CollectionGrid from '../CollectionGrid'
 
 const RED = '#d60407'
@@ -171,23 +171,8 @@ function Part({ s, page, config, collections }) {
       )
     case 'message':
       return <div className="px-4 pt-4"><div className="mb-1.5 text-[11px] font-bold">PERSONAL MESSAGE</div><div className="h-14 rounded-xl border border-black/5 bg-white p-2 text-[9px] text-neutral-400">Type your message here...</div></div>
-    case 'grid': {
-      const columns = productColumnsOf(s.columns)
-      const one = columns === 1
-      const add = drawButton(config.buttons.quickAdd)
-      if (columns >= PRODUCT_NAME_BELOW_FROM) return <SmallProducts columns={columns} add={add} />
-      return (
-        <div className={`grid gap-2 px-3 pt-3 ${one ? '' : 'grid-cols-2'}`}>
-          {SAMPLES.map((n, i) => (
-            <div key={n} className={`relative overflow-hidden rounded-xl ${one ? 'aspect-[4/3]' : 'aspect-[3/4]'}`}>
-              <Flower className="h-full" size={34} />
-              <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-b from-transparent from-40% to-black/70 p-2 text-white"><div className="text-[10px] font-bold">{n}</div><div className="text-[9px]">AED {149 + i * 20}</div></div>
-              <span className="absolute bottom-2 right-2 grid place-items-center" style={{ width: add.px(20), height: add.px(20), borderRadius: add.radius(10), background: add.fill, color: add.ink }}><Plus size={add.px(11)} /></span>
-            </div>
-          ))}
-        </div>
-      )
-    }
+    case 'grid':
+      return <Products columns={productColumnsOf(s.columns)} add={drawButton(config.buttons.quickAdd)} />
     case 'items':
       return (
         <div className="px-3 pt-4">
@@ -234,20 +219,20 @@ function AddOnRow({ columns, side }) {
   )
 }
 
-// Three or more products in a row, to scale with the app's own cards.
-function SmallProducts({ columns, add }) {
+// The products of a collection, to scale with the app's own cards.
+function Products({ columns, add }) {
   const px = (n) => (n * SCREEN) / 375
-  const { width, gap, nameReach } = gridOf(375 - 32, columns, 16, PRODUCT_NAME_BELOW_FROM)
-  const round = width / 4
-  const button = { width: px(round), height: px(round), right: px(width / 16) }
+  const { width, gap, nameReach } = productGridOf(375 - 32, columns, 16)
+  const { round, inset } = productButtonOf(width)
+  const button = { width: px(round), height: px(round), right: px(inset) }
   return (
     <div className="flex flex-wrap pb-1.5 pt-3" style={{ columnGap: px(gap), rowGap: px(16), paddingInline: px(16) }}>
-      {Array.from({ length: columns * 2 }, (_, i) => {
+      {Array.from({ length: Math.max(4, columns * 2) }, (_, i) => {
         const name = SAMPLES[i % SAMPLES.length]
         const { size, lines } = fitName(name, width + nameReach * 2, columns, 2)
         return (
           <div key={i} style={{ width: px(width) }}>
-            <div className="relative aspect-[3/4] overflow-hidden" style={{ borderRadius: px(cornerOf(16, width)) }}>
+            <div className="relative aspect-square overflow-hidden" style={{ borderRadius: px(cornerOf(16, width)) }}>
               <Flower className="h-full" size={px(width / 3)} />
               {columns <= PRODUCT_BUTTONS_UNTIL && (
                 <>
