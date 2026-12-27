@@ -9,6 +9,7 @@ import { LinkInput, IconBtn, AddButton } from '../AppFields'
 import { CollectionChecklist } from '../CollectionPicker'
 import { useDiscounts, uploadImage } from '../../lib/queries'
 import { SECTION_TYPES, STYLE_FIELDS, DEFAULT_STYLE, IMAGE_SIZES, OFFER_COLORS, makeSlide, makeOffer, makeCategory, scheduleLabel } from '../../shared/homeLayout'
+import { bestImageSize } from '../../shared/imageSizes'
 import { partOf } from '../../shared/pages'
 import { iconFor } from './icons'
 
@@ -118,7 +119,7 @@ function StyleEditor({ s, update }) {
 function ImageEditor({ s, update, collections }) {
   return (
     <div className="grid gap-3 xl:grid-cols-[220px_minmax(0,1fr)]">
-      <div className="max-w-[360px]"><ImageInput value={s.image} onChange={(image) => update({ image })} wide /></div>
+      <div className="max-w-[360px]"><ImageInput value={s.image} onChange={(image) => update({ image })} size={bestImageSize(s)} /></div>
       <div className="grid content-start gap-3">
         <Group label="Shape on the phone"><Choices value={s.size} onChange={(size) => update({ size })} options={IMAGE_SIZES} /></Group>
         <LinkInput value={s.link} onChange={(link) => update({ link })} collections={collections} />
@@ -144,7 +145,7 @@ function TextEditor({ s, update, collections }) {
 function VideoEditor({ s, update }) {
   return (
     <div className="grid gap-3 xl:grid-cols-[220px_minmax(0,1fr)]">
-      <div className="max-w-[360px]"><ImageInput value={s.image} onChange={(image) => update({ image })} wide /></div>
+      <div className="max-w-[360px]"><ImageInput value={s.image} onChange={(image) => update({ image })} size={bestImageSize(s)} /></div>
       <div className="grid content-start gap-3">
         <Field label="Title (optional)"><input className="input" maxLength={60} value={s.title} onChange={(e) => update({ title: e.target.value })} /></Field>
         <Field label="Video link"><input className="input" value={s.url} onChange={(e) => update({ url: e.target.value.trim() })} placeholder="https://www.youtube.com/watch?v=…" /></Field>
@@ -218,7 +219,7 @@ function SliderEditor({ s, update, collections }) {
           onRemove={s.slides.length > 1 ? () => setSlides((l) => l.filter((y) => y.id !== x.id)) : null}
         >
           <div className="grid gap-3 xl:grid-cols-[220px_minmax(0,1fr)]">
-            <div className="max-w-[360px]"><ImageInput value={x.image} onChange={(image) => setSlide(x.id, { image })} wide /></div>
+            <div className="max-w-[360px]"><ImageInput value={x.image} onChange={(image) => setSlide(x.id, { image })} size={bestImageSize(s)} note="Keep the main part in the middle: some phones trim the edges." /></div>
             <div className="grid content-start gap-3 sm:grid-cols-2">
               <Field label="Title"><input className="input" maxLength={40} value={x.title} onChange={(e) => setSlide(x.id, { title: e.target.value })} /></Field>
               <Field label="Subtitle"><input className="input" maxLength={60} value={x.subtitle} onChange={(e) => setSlide(x.id, { subtitle: e.target.value })} /></Field>
@@ -276,7 +277,7 @@ function CardList({ s, update, collections, withSubtitle }) {
           onRemove={() => setItems((l) => l.filter((y) => y.id !== x.id))}
         >
           <div className="grid gap-3 md:grid-cols-[120px_minmax(0,1fr)]">
-            <ImageInput value={x.image} onChange={(image) => setItem(x.id, { image })} placeholder={collections.find((c) => c.handle === x.link?.value)?.image} />
+            <ImageInput value={x.image} onChange={(image) => setItem(x.id, { image })} size={bestImageSize(s)} placeholder={collections.find((c) => c.handle === x.link?.value)?.image} />
             <div className="grid content-start gap-3 sm:grid-cols-2">
               <Field label="Name"><input className="input" maxLength={24} value={x.name} onChange={(e) => setItem(x.id, { name: e.target.value })} /></Field>
               {withSubtitle && <Field label="Small text (optional)"><input className="input" maxLength={24} value={x.subtitle} onChange={(e) => setItem(x.id, { subtitle: e.target.value })} placeholder="120+ Items" /></Field>}
@@ -312,7 +313,7 @@ function OffersEditor({ s, update, collections }) {
           onRemove={() => setItems((l) => l.filter((y) => y.id !== x.id))}
         >
           <div className="grid gap-3 md:grid-cols-[120px_minmax(0,1fr)]">
-            <ImageInput value={x.image} onChange={(image) => setItem(x.id, { image })} optional />
+            <ImageInput value={x.image} onChange={(image) => setItem(x.id, { image })} size={bestImageSize(s)} optional />
             <div className="grid content-start gap-3 sm:grid-cols-2">
               <Field label="Headline"><input className="input" maxLength={40} value={x.title} onChange={(e) => setItem(x.id, { title: e.target.value })} /></Field>
               <Field label="Small text"><input className="input" maxLength={50} value={x.subtitle} onChange={(e) => setItem(x.id, { subtitle: e.target.value })} /></Field>
@@ -423,7 +424,8 @@ function ItemCard({ index, count, title, item, onToggle, onMove, onRemove, child
   )
 }
 
-function ImageInput({ value, onChange, wide, optional, placeholder }) {
+// `size` is the best [width, height] in pixels. The box has that shape, so it shows what the app will crop.
+function ImageInput({ value, onChange, size, note, optional, placeholder }) {
   const file = useRef(null)
   const [busy, setBusy] = useState(false)
   const pick = async (f) => {
@@ -446,8 +448,8 @@ function ImageInput({ value, onChange, wide, optional, placeholder }) {
       <button
         type="button"
         onClick={() => file.current?.click()}
-        className={`relative grid w-full place-items-center overflow-hidden rounded-lg border border-dashed border-black/15 bg-white bg-cover bg-center text-neutral-400 ${wide ? 'aspect-[16/9]' : 'aspect-square'}`}
-        style={shown ? { backgroundImage: `url("${shown}")` } : undefined}
+        className="relative grid w-full place-items-center overflow-hidden rounded-lg border border-dashed border-black/15 bg-white bg-cover bg-center text-neutral-400"
+        style={{ aspectRatio: size[0] / size[1], backgroundImage: shown ? `url("${shown}")` : undefined }}
         title="Upload an image"
       >
         {!shown && (
@@ -458,6 +460,9 @@ function ImageInput({ value, onChange, wide, optional, placeholder }) {
         {busy && <span className="absolute inset-0 grid place-items-center bg-white/80 text-[11px] text-ink">Uploading…</span>}
         {!value && placeholder && <span className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 text-[10px] text-neutral-600">Collection image</span>}
       </button>
+      <p className="text-[11px] leading-snug text-neutral-500">
+        Best size: <span className="num whitespace-nowrap text-ink">{size[0]} × {size[1]} px</span>, <span className="whitespace-nowrap">up to 5 MB.</span>{note && ` ${note}`}
+      </p>
       <input ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => pick(e.target.files?.[0])} />
       <div className="flex gap-1">
         <input className="input min-w-0 flex-1 !px-2 !py-1.5 !text-[11px]" value={value} onChange={(e) => onChange(e.target.value.trim())} placeholder="…or paste image link" />
