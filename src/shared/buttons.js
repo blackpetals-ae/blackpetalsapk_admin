@@ -12,7 +12,7 @@ const STANDARD = { size: 100, color: '', shape: 'round', label: true }
 export const BUTTONS = [
   { key: 'homeFilter', label: 'Filter button on the home page', where: 'Next to the search box.', max: 130, colorName: 'Button colour' },
   { key: 'listFilter', label: 'Filter button on the flowers list', where: 'Floats at the bottom right of every list of flowers.', max: 130, colorName: 'Button colour', canHideLabel: true },
-  { key: 'header', label: 'Top buttons on the home page', where: 'Menu, language, bell and cart.', max: 115, colorName: 'Icon colour', onWhite: true },
+  { key: 'header', label: 'Top buttons on the home page', where: 'Menu, bell, cart and call.', max: 115, colorName: 'Icon colour', onWhite: true },
   { key: 'custom', label: 'Custom button', where: 'The big round button in the middle of the bottom bar.', max: 120, colorName: 'Button colour' },
   { key: 'quickAdd', label: 'Quick add button (+)', where: 'On each flower in a list.', max: 130, colorName: 'Button colour' },
   { key: 'photo', label: 'Buttons on the product photo', where: 'Back, share and heart.', max: 130 },

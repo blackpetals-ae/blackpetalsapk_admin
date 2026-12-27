@@ -11,6 +11,7 @@ import Toggle from '../components/Toggle'
 import { Field } from '../components/Field'
 import { AppPages, LinkInput, IconBtn, AddButton } from '../components/AppFields'
 import ButtonSettings from '../components/ButtonSettings'
+import HomeTopSettings from '../components/HomeTopSettings'
 import ColumnSettings from '../components/ColumnSettings'
 import CollectionPicker from '../components/CollectionPicker'
 import UnsavedBar from '../components/UnsavedBar'
@@ -32,6 +33,7 @@ const move = (list, i, d) => {
 
 const EDITORS = {
   ordering: Ordering,
+  'home-top': HomeTopSettings,
   menu: SideMenu,
   shortcuts: Shortcuts,
   'category-tabs': CategoryTabs,
@@ -500,7 +502,7 @@ function Support({ cfg, set }) {
       <Card title="Contact" hint="Leave a field empty to hide it. “Contact us” opens WhatsApp, or the phone or email if there is no WhatsApp number.">
         <div className="grid gap-3 sm:grid-cols-2">
           {f('whatsapp', 'WhatsApp number (with country code, digits only)', '9715XXXXXXXX', 'num')}
-          {f('phone', 'Phone number', '+9715XXXXXXXX', 'num')}
+          {f('phone', 'Phone number (also the call button on the home page)', '+9715XXXXXXXX', 'num')}
           {f('email', 'Email', 'name@example.com')}
           {f('instagram', 'Instagram username', 'yourshop')}
         </div>
