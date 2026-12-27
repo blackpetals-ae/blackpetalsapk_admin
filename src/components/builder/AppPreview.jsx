@@ -1,7 +1,7 @@
 // Phone preview of an app page, drawn from the same layout the app reads.
 // It shows what customers see today: hidden sections and banners/offers outside their dates are left out.
 // Products, prices and cart lines are samples. Sections can be dragged here too.
-import { useEffect, useState } from 'react'
+import { Children, useEffect, useRef, useState } from 'react'
 import { DndContext, MouseSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -315,10 +315,9 @@ function Section({ s, collections, quickActions }) {
     const items = s.items.filter((o) => isLive(o))
     return (
       <Titled title={s.title || 'Offers for you'} look={look}>
-        <div className="no-scrollbar flex gap-2 overflow-x-auto px-3">
-          {items.length === 0 && <Empty>No offers showing today</Empty>}
+        <Pages empty="No offers showing today">
           {items.map((o) => (
-            <div key={o.id} className="relative flex h-[92px] w-[190px] shrink-0 overflow-hidden text-white" style={{ background: o.color, borderRadius: radius }}>
+            <div key={o.id} className="relative flex h-[92px] w-full shrink-0 snap-start overflow-hidden text-white" style={{ background: o.color, borderRadius: radius }}>
               <div className="flex min-w-0 flex-1 flex-col justify-between p-2.5">
                 <div>
                   <div className="line-clamp-2 text-[11px] font-bold leading-tight">{o.title}</div>
@@ -329,7 +328,7 @@ function Section({ s, collections, quickActions }) {
               {o.image && <div className="w-[70px] shrink-0 bg-cover bg-center" style={{ backgroundImage: `url("${o.image}")` }} />}
             </div>
           ))}
-        </div>
+        </Pages>
       </Titled>
     )
   }
@@ -337,11 +336,10 @@ function Section({ s, collections, quickActions }) {
     const c = collections.find((x) => x.handle === s.collection)
     return (
       <Titled title={s.title || 'Products'} look={look} seeAll>
-        <div className="no-scrollbar flex gap-2 overflow-x-auto px-3">
-          {!c && <Empty>Choose a collection</Empty>}
+        <Pages perPage={3} empty="Choose a collection">
           {c &&
-            Array.from({ length: Math.min(4, s.limit || 4) }).map((_, i) => (
-              <div key={i} className="w-[92px] shrink-0 overflow-hidden bg-white shadow-sm" style={{ borderRadius: radius }}>
+            Array.from({ length: Math.min(c.count ?? Infinity, s.limit) }, (_, i) => (
+              <div key={i} className={`w-[calc((100%-16px)/3)] shrink-0 overflow-hidden bg-white shadow-sm ${i % 3 ? '' : 'snap-start'}`} style={{ borderRadius: radius }}>
                 <div className="h-[80px] bg-neutral-200 bg-cover bg-center" style={c.image ? { backgroundImage: `url("${c.image}")` } : undefined} />
                 <div className="p-1.5">
                   <div className="h-1.5 w-16 rounded bg-neutral-200" />
@@ -349,7 +347,7 @@ function Section({ s, collections, quickActions }) {
                 </div>
               </div>
             ))}
-        </div>
+        </Pages>
         {c && <div className="px-3 pt-1 text-[8px] text-neutral-400">Products from “{c.title}”</div>}
       </Titled>
     )
@@ -465,14 +463,42 @@ function Slider({ s, look }) {
           {slide.button && <span className="mt-1.5 w-fit rounded-full bg-white px-3 py-1 text-[9px] font-semibold" style={{ color: RED }}>{slide.button}</span>}
         </div>
       </div>
-      {n > 1 && (
-        <div className="mt-1.5 flex justify-center gap-1">
-          {slides.map((x, j) => (
-            <span key={x.id} onClick={(e) => { e.stopPropagation(); setI(j) }} className="h-1.5 rounded-full transition-all" style={{ width: j === i % n ? 14 : 6, background: j === i % n ? RED : '#d4d4d4' }} />
-          ))}
-        </div>
-      )}
+      {n > 1 && <Dots count={n} index={i % n} onPick={setI} />}
     </div>
+  )
+}
+
+function Dots({ count, index, onPick }) {
+  return (
+    <div className="mt-1.5 flex justify-center gap-1">
+      {Array.from({ length: count }, (_, i) => (
+        <span key={i} onClick={(e) => { e.stopPropagation(); onPick(i) }} className="h-1.5 rounded-full transition-all" style={{ width: i === index ? 14 : 6, background: i === index ? RED : '#d4d4d4' }} />
+      ))}
+    </div>
+  )
+}
+
+// A row that shows `perPage` whole cards and slides to the next ones, like the app's.
+function Pages({ perPage = 1, empty, children }) {
+  const row = useRef(null)
+  const [index, setIndex] = useState(0)
+  const cards = Children.count(children)
+  if (!cards) return <div className="px-3"><Empty>{empty}</Empty></div>
+  const count = Math.ceil(cards / perPage)
+  // From the start of one page to the start of the next; the row's gap is 8.
+  const step = () => row.current.clientWidth + 8
+  const onScroll = () => {
+    const { scrollLeft, clientWidth, scrollWidth } = row.current
+    // A partly full last page ends early, where its cards still fill the row.
+    setIndex(scrollLeft + clientWidth >= scrollWidth - 1 ? count - 1 : Math.round(scrollLeft / step()))
+  }
+  return (
+    <>
+      <div ref={row} onScroll={onScroll} className="no-scrollbar mx-3 flex snap-x snap-mandatory gap-2 overflow-x-auto">
+        {children}
+      </div>
+      {count > 1 && <Dots count={count} index={index} onPick={(i) => row.current.scrollTo({ left: i * step(), behavior: 'smooth' })} />}
+    </>
   )
 }
 
