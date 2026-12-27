@@ -11,6 +11,7 @@ import Toggle from '../components/Toggle'
 import { Field } from '../components/Field'
 import { AppPages, LinkInput, IconBtn, AddButton } from '../components/AppFields'
 import ButtonSettings from '../components/ButtonSettings'
+import SideMenuLook from '../components/SideMenuLook'
 import HomeTopSettings from '../components/HomeTopSettings'
 import ColumnSettings from '../components/ColumnSettings'
 import CollectionPicker from '../components/CollectionPicker'
@@ -240,6 +241,8 @@ function SideMenu({ cfg, set, collections }) {
   const menu = cfg.menu
   const setItem = (i, patch) => set('menu', menu.map((m, j) => (j === i ? { ...m, ...patch } : m)))
   return (
+    <>
+    <SideMenuLook cfg={cfg} set={set} />
     <Card title="Items in the menu" hint="Same order as in the app. Drag to move.">
       <SortableRows items={menu} onChange={(list) => set('menu', list)}>
         {menu.map((m, i) => (
@@ -255,7 +258,7 @@ function SideMenu({ cfg, set, collections }) {
             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_130px_110px] 2xl:grid-cols-[minmax(0,1fr)_130px_110px_minmax(0,1.5fr)]">
               <Field label="Name"><input className="input" maxLength={28} value={m.label} onChange={(e) => setItem(i, { label: e.target.value })} /></Field>
               <Field label="Icon"><IconSelect value={m.icon} onChange={(icon) => setItem(i, { icon })} /></Field>
-              <Field label="Red tag (optional)"><input className="input uppercase placeholder:normal-case" maxLength={6} value={m.badge} onChange={(e) => setItem(i, { badge: e.target.value.toUpperCase() })} placeholder="e.g. NEW" /></Field>
+              <Field label="Tag (optional)"><input className="input uppercase placeholder:normal-case" maxLength={6} value={m.badge} onChange={(e) => setItem(i, { badge: e.target.value.toUpperCase() })} placeholder="e.g. NEW" /></Field>
               {m.id === 'home' ? (
                 <p className="text-[12px] text-neutral-500 sm:col-span-3 2xl:col-span-1 2xl:self-end 2xl:pb-2.5">Closes the menu and stays on the home page.</p>
               ) : (
@@ -270,6 +273,7 @@ function SideMenu({ cfg, set, collections }) {
       </SortableRows>
       <AddButton onClick={() => set('menu', [...menu, { id: uidc('menu'), icon: 'local-florist', label: 'New item', enabled: true, badge: '', link: { type: 'collection', value: collections[0]?.handle ?? '' } }])}>Add menu item</AddButton>
     </Card>
+    </>
   )
 }
 
