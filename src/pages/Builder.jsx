@@ -1,6 +1,7 @@
-// "App builder": the super admin builds the pages of the mobile app from sections, in any order.
+// "App pages": the super admin builds the pages of the mobile app from sections, in any order.
 // A draft is only seen here. Publishing puts it in the app config; the app shows it next time it opens.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Plus, X, Smartphone, History, FileText, Trash2 } from 'lucide-react'
 import { arrayMove } from '@dnd-kit/sortable'
 import toast from 'react-hot-toast'
@@ -12,34 +13,31 @@ import AppPreview from '../components/builder/AppPreview'
 import SectionEditor from '../components/builder/SectionEditor'
 import SectionList, { sectionName } from '../components/builder/SectionList'
 import { SECTION_ICONS } from '../components/builder/icons'
-import {
-  useAppSettings, useCollections, useLayoutHistory, usePublishLayout, useSaveDraft, useDeleteDraft, loadVersion,
-} from '../lib/queries'
-import { useUnsaved } from '../lib/unsaved'
+import { useCollections, usePublishLayout, useSaveDraft, useDeleteDraft, loadVersion } from '../lib/queries'
+import { layoutOf, useLayoutEdits } from '../lib/edits'
+import { PAGES_TITLE, pagesOf } from '../config/menu'
 import { SECTION_TYPES, uid } from '../shared/homeLayout'
-import { BUILT_IN_PAGES, layoutProblems, makePage, partOf, withPageDefaults, withParts } from '../shared/pages'
+import { layoutProblems, partOf, withParts } from '../shared/pages'
 
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-const layoutOf = (saved) => structuredClone({ home: { sections: saved.home.sections }, pages: withPageDefaults(saved.pages) })
 const when = (iso) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })
 const smallButton = 'flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-2 text-[12px] text-neutral-600 hover:text-ink disabled:opacity-40'
 
+// Each page of the app is its own item in the menu. A new page starts with nothing open from the last one.
 export default function Builder() {
-  const { data, isLoading } = useAppSettings()
-  const { data: history, isLoading: historyLoading, isError: historyError } = useLayoutHistory()
+  const { page = 'home' } = useParams()
+  return <PageBuilder key={page} current={page} />
+}
+
+function PageBuilder({ current }) {
+  const { value: layout, set: setLayout, discard, saved, unsaved, outdated, data, history, historyError, loading, differs, changed, deleted } = useLayoutEdits()
   const { data: colData } = useCollections()
-  const [page, setPage] = useState('home')
+  const navigate = useNavigate()
   const [selected, setSelected] = useState(null)
   const [adding, setAdding] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const editorRef = useRef(null)
   const collections = colData?.collections ?? []
-
-  const published = useMemo(() => (data?.config ? layoutOf(data.config) : undefined), [data])
-  // Open the draft when there is one, else what customers see now.
-  const start = useMemo(() => (historyLoading ? undefined : history?.draft ? layoutOf(history.draft.layout) : published), [history, historyLoading, published])
-  const { value: layout, set: setLayout, discard, saved, unsaved, outdated } = useUnsaved('builder', start, layoutOf)
   const publish = usePublishLayout(saved)
   const saveDraft = useSaveDraft(saved)
   const deleteDraft = useDeleteDraft(discard)
@@ -49,19 +47,18 @@ export default function Builder() {
     if (opened.current || !layout) return
     opened.current = true
     const fromLink = window.location.hash.slice(1) // e.g. /#offers opens that section
-    const list = layout.home.sections
-    setSelected((list.find((s) => s.id === fromLink || s.type === fromLink) ?? list.find((s) => s.type === 'slider') ?? list[0])?.id)
-  }, [layout])
+    const list = pagesOf(layout).find((p) => p.id === current)?.sections ?? []
+    setSelected((list.find((s) => s.id === fromLink || s.type === fromLink) ?? list.find((s) => s.type === 'slider') ?? list.find((s) => !partOf(current, s)?.locked))?.id)
+  }, [layout, current])
 
-  const differs = useMemo(() => !!layout && !same(layout, published), [layout, published])
   const problems = useMemo(() => (layout ? layoutProblems(layout) : []), [layout])
 
-  if (isLoading || historyLoading || !layout) return <p className="py-10 text-center text-[13px] text-neutral-400">Loading the app layout…</p>
+  if (loading) return <p className="py-10 text-center text-[13px] text-neutral-400">Loading the app layout…</p>
 
-  const custom = layout.pages.custom.find((p) => p.id === page)
-  // A page can disappear when an older layout is loaded.
-  const current = custom || BUILT_IN_PAGES[page] ? page : 'home'
-  const sections = current === 'home' ? layout.home.sections : custom ? custom.sections : layout.pages[current].sections
+  const page = pagesOf(layout).find((p) => p.id === current)
+  // A page can disappear: deleted here, or not in an older layout that was opened.
+  if (!page) return <Navigate to="/" replace />
+  const { custom, sections } = page
 
   const setCustom = (id, patch) => setLayout((l) => ({ ...l, pages: { ...l.pages, custom: l.pages.custom.map((p) => (p.id === id ? { ...p, ...patch(p) } : p)) } }))
   const setSections = (fn) => {
@@ -80,12 +77,6 @@ export default function Builder() {
     setSelected(id)
     if (window.innerWidth < 1024) setTimeout(() => editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
-  const openPage = (id, list) => {
-    setPage(id)
-    setAdding(false)
-    setSelected(list.find((s) => !partOf(id, s)?.locked)?.id ?? null)
-  }
-
   // A new section goes right after the one being edited, else at the end.
   const insertAfter = (s) => {
     const at = sections.findIndex((x) => x.id === selected)
@@ -106,17 +97,12 @@ export default function Builder() {
     setSelected(sections.find((x) => x.id !== s.id)?.id ?? null)
   }
 
-  const addPage = () => {
-    const p = makePage('New page')
-    setLayout((l) => ({ ...l, pages: { ...l.pages, custom: [...l.pages.custom, p] } }))
-    openPage(p.id, p.sections)
-  }
   const removePage = () => {
     const inMenu = [...data.config.menu, ...data.config.quickActions].filter((m) => m.link?.type === 'page' && m.link.value === custom.id).map((m) => m.label)
-    const warning = inMenu.length ? ` It is still opened by ${inMenu.join(', ')} in App settings, so change that too.` : ''
+    const warning = inMenu.length ? ` It is still opened by ${inMenu.join(', ')} in the side menu or quick action cards, so change that too.` : ''
     if (!confirm(`Delete the page “${custom.title}”?${warning}`)) return
     setLayout((l) => ({ ...l, pages: { ...l.pages, custom: l.pages.custom.filter((p) => p.id !== custom.id) } }))
-    openPage('home', layout.home.sections)
+    navigate('/')
   }
 
   const openVersion = async (v) => {
@@ -125,7 +111,8 @@ export default function Builder() {
       const { layout: old } = await loadVersion(v.id)
       setLayout(layoutOf(old))
       setShowHistory(false)
-      openPage('home', old.home.sections)
+      setSelected(old.home.sections[0]?.id)
+      navigate('/')
       toast.success('Loaded. Check the preview, then publish to bring it back.')
     } catch (e) {
       toast.error(e.message)
@@ -140,16 +127,12 @@ export default function Builder() {
   const preview = (onSelect) => (
     <AppPreview page={current} customPage={custom} sections={sections} config={data.config} collections={collections} selectedId={selected} onSelect={onSelect} onMove={(from, to) => setSections((l) => arrayMove(l, from, to))} />
   )
-  const tabs = [
-    ['home', 'Home', layout.home.sections],
-    ...Object.entries(BUILT_IN_PAGES).map(([k, p]) => [k, p.label, layout.pages[k].sections]),
-    ...layout.pages.custom.map((p) => [p.id, p.title || 'Untitled page', p.sections]),
-  ]
+  const notPublished = [...changed.map((p) => p.label), ...deleted.map((p) => `${p.label} (deleted)`)].join(', ')
 
   return (
     <AppPages.Provider value={layout.pages.custom}>
       <div className="flex flex-col gap-4 pb-16">
-        <PageHeader title="App builder" demo={data?.demo} subtitle="Build the pages of the Black Petals app. Customers see changes after you publish, the next time they open the app.">
+        <PageHeader group={PAGES_TITLE} title={page.label} where={page.where} demo={data.demo}>
           {!unsaved && !differs && <span className="text-[12px] text-neutral-500">Everything is published</span>}
           <button onClick={() => setShowHistory(true)} className={smallButton}><History size={13} /> Earlier versions</button>
           <button onClick={() => setShowPreview(true)} className={`${smallButton} 2xl:hidden`}><Smartphone size={13} /> Preview</button>
@@ -172,16 +155,6 @@ export default function Builder() {
           </div>
         )}
 
-        {/* page picker */}
-        <nav aria-label="App pages" className="no-scrollbar flex gap-1 overflow-x-auto rounded-2xl border border-black/5 bg-white p-1.5">
-          {tabs.map(([id, label, list]) => (
-            <button key={id} aria-current={current === id ? 'page' : undefined} onClick={() => openPage(id, list)} className={`shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] ${current === id ? 'bg-ink font-medium text-white' : 'text-neutral-600 hover:bg-panel'}`}>
-              {label}
-            </button>
-          ))}
-          <button onClick={addPage} className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3 py-2 text-[13px] text-neutral-600 hover:bg-panel"><Plus size={13} /> New page</button>
-        </nav>
-        {BUILT_IN_PAGES[current] && <p className="-mt-2 px-1 text-[12px] text-neutral-500">{BUILT_IN_PAGES[current].hint}</p>}
         {custom && (
           <div className="card flex flex-wrap items-end gap-3 p-4">
             <div className="w-full sm:w-72"><Field label="Page name (shown at the top of the page)"><input className="input" maxLength={40} value={custom.title} onChange={(e) => setCustom(custom.id, () => ({ title: e.target.value }))} /></Field></div>
@@ -193,7 +166,10 @@ export default function Builder() {
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[290px_minmax(0,1fr)] 2xl:grid-cols-[290px_minmax(0,1fr)_320px]">
           {/* section list */}
           <section className="card p-2 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
-            <div className="eyebrow px-2 pb-1.5 pt-2">Top to bottom · drag to move</div>
+            <div className="px-2 pb-2 pt-1.5">
+              <h2 className="text-[14px] font-medium">Sections on this page</h2>
+              <p className="text-[12px] text-neutral-500">Same order as in the app. Drag to move, click to edit.</p>
+            </div>
             {sections.length === 0 && <p className="px-2 py-4 text-[12px] text-neutral-400">This page is empty. Add a section.</p>}
             <SectionList
               page={current}
@@ -239,14 +215,14 @@ export default function Builder() {
 
         {(unsaved || differs) && (
           <UnsavedBar
-            title={unsaved ? 'Unsaved changes in the App builder' : 'Your draft is not published yet'}
-            note={unsaved ? 'Kept on this computer while you use other pages. Customers don’t see them until you publish.' : 'Customers still see the last published version.'}
+            title={notPublished ? `Not published yet: ${notPublished}` : 'Changes not published yet'}
+            note={unsaved ? 'Kept on this computer while you use other pages. Customers don’t see them until you publish.' : 'Saved as a draft. Customers still see the last published version.'}
             warning={outdated && 'The saved layout changed after you started. Publishing replaces it with yours.'}
             blocked={problems[0]}
             publishing={publish.isPending}
             busy={busy}
             onPublish={() => publish.mutate(layout)}
-            onDiscard={unsaved && (() => confirm('Discard all unsaved changes in the App builder?') && discard())}
+            onDiscard={unsaved && (() => confirm('Discard all unsaved changes on all app pages?') && discard())}
           >
             {unsaved && (
               <button disabled={busy} onClick={() => saveDraft.mutate(layout)} className="flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-2 text-[12px] hover:bg-white/10 disabled:opacity-40">

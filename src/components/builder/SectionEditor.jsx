@@ -37,8 +37,8 @@ export default function SectionEditor({ s, page, update, onRemove, onDuplicate, 
       </Heading>
       {s.type === 'quickActions' ? (
         <p className="rounded-xl bg-panel px-4 py-3 text-[12px] text-neutral-600">
-          Here you place the row of shortcut cards. To change the cards themselves (names, icons, colours, what they open, add or remove), go to{' '}
-          <Link to="/settings#menu" className="font-medium text-ink underline underline-offset-2">App settings → Menu &amp; shortcuts</Link>.
+          Here you place the row of quick action cards. To change the cards themselves (names, icons, colours, what they open, add or remove), go to{' '}
+          <Link to="/settings#shortcuts" className="font-medium text-ink underline underline-offset-2">Quick action cards</Link>.
         </p>
       ) : (
         <Editor s={s} update={update} collections={collections} />
@@ -86,7 +86,7 @@ function PartEditor({ s, page, update, product }) {
         {s.part === 'addOns' && (
           <>
             {off && <b className="font-medium">Add-ons are switched off, so customers don’t see this. </b>}
-            Titles and which add-ons show are in <Link to="/settings#product" className="font-medium text-ink underline underline-offset-2">App settings → Product &amp; cart</Link>.
+            Titles and which add-ons show are in <Link to="/settings#product" className="font-medium text-ink underline underline-offset-2">Add-ons &amp; price label</Link>.
           </>
         )}
       </p>

@@ -1,106 +1,80 @@
-// The App Studio frame: menu on the left, the App builder or App settings on the right.
+// The App Studio frame: one menu on the left with everything that can be changed, the editor on the right.
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { LayoutTemplate, SlidersHorizontal, Smartphone, Menu, X, LogOut } from 'lucide-react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { FilePlus2, FileText, Home, LayoutList, LogOut, Menu, Package, ShoppingCart, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { isTabShown } from '../config/hiddenFeatures'
+import { PAGES_TITLE, SETTINGS_GROUPS, pagePath, pagesOf, settingFor } from '../config/menu'
+import { useLayoutEdits, useSettingsEdits } from '../lib/edits'
 import { useHasUnsaved } from '../lib/unsaved'
+import { makePage } from '../shared/pages'
 
-export const NAV = [
-  { to: '/', icon: LayoutTemplate, label: 'App builder', hint: 'Home and other app pages' },
-  { to: '/settings', icon: SlidersHorizontal, label: 'App settings', hint: isTabShown('ordering') ? 'Ordering, menu, texts, support' : 'Menu, texts, support' },
-]
+const PAGE_ICONS = { home: Home, category: LayoutList, product: Package, cart: ShoppingCart }
 
-// Jump straight to a settings tab.
-const SETTINGS_TABS = [
-  ['ordering', 'Ordering'], ['menu', 'Menu & shortcuts'], ['collections', 'Collections'], ['product', 'Product & cart'],
-  ['texts', 'Texts'], ['support', 'Support & links'], ['updates', 'App updates'], ['branches', 'Branches'],
-].filter(([k]) => isTabShown(k))
-
-function IconRail() {
-  const { user } = useAuth()
-  const initials = (user?.name || user?.email || 'BP').slice(0, 2).toUpperCase()
+function Group({ title, children }) {
   return (
-    <div className="hidden w-14 shrink-0 flex-col items-center gap-1.5 rounded-full bg-ink py-3 md:flex">
-      <div className="mb-3 grid size-9 place-items-center rounded-full bg-white text-ink">
-        <Smartphone size={16} strokeWidth={2.2} />
-      </div>
-      {NAV.map(({ to, icon: Icon, label }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={to === '/'}
-          title={label}
-          className={({ isActive }) => `grid size-9 place-items-center rounded-full transition ${isActive ? 'bg-lime text-ink' : 'text-neutral-500 hover:bg-white/10 hover:text-white'}`}
-        >
-          <Icon size={16} />
-        </NavLink>
-      ))}
-      <div className="mt-auto grid size-9 place-items-center rounded-full bg-neutral-700 text-[11px] font-medium text-white" title={user?.email}>
-        {initials}
-      </div>
+    <div className="flex shrink-0 flex-col gap-0.5">
+      <h2 className="px-2.5 pb-1 text-[12px] font-semibold text-ink">{title}</h2>
+      {children}
     </div>
   )
 }
 
-// Which pages have changes that are not published or saved yet.
-const useUnsavedPages = () => ({ '/': useHasUnsaved('builder'), '/settings': useHasUnsaved('settings') })
+const itemClass = (active) =>
+  `flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-left text-[13px] transition ${active ? 'border-black/5 bg-white font-medium text-ink shadow-sm' : 'border-transparent text-neutral-600 hover:bg-white/60 hover:text-ink'}`
 
-function Sidebar({ className = 'hidden lg:flex w-60', onNavigate }) {
+function Item({ to, icon: Icon, label, active, changed, onClick }) {
+  return (
+    <Link to={to} onClick={onClick} aria-current={active ? 'page' : undefined} className={itemClass(active)}>
+      <Icon size={15} className="shrink-0 text-neutral-500" />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {changed && <span role="img" aria-label="Changed, not published yet" title="Changed, not published yet" className="size-2 shrink-0 rounded-full bg-amber-500" />}
+    </Link>
+  )
+}
+
+function Sidebar({ className, onNavigate }) {
   const { user, signOut, demoLogin } = useAuth()
   const { pathname, hash } = useLocation()
-  const unsaved = useUnsavedPages()
-  // Without a valid #tab the settings page opens on its first tab.
-  const currentTab = SETTINGS_TABS.some(([k]) => k === hash.slice(1)) ? hash.slice(1) : SETTINGS_TABS[0][0]
+  const navigate = useNavigate()
+  const { value: layout, set: setLayout, changed: changedPages } = useLayoutEdits()
+  const { changed: changedSettings } = useSettingsEdits()
+  const setting = pathname === '/settings' ? settingFor(hash) : null
+
+  const addPage = () => {
+    const p = makePage('New page')
+    setLayout((l) => ({ ...l, pages: { ...l.pages, custom: [...l.pages.custom, p] } }))
+    navigate(pagePath(p.id))
+    onNavigate?.()
+  }
+
   return (
-    <aside className={`${className} no-scrollbar shrink-0 flex-col gap-5 overflow-y-auto pr-1`}>
-      <div className="rounded-2xl border border-black/5 bg-white p-2">
+    <aside className={`${className} shrink-0 flex-col gap-4 overflow-y-auto pr-1`}>
+      <div className="shrink-0 rounded-2xl border border-black/5 bg-white p-2">
         <img src="/logo.png" alt="Black Petals flowers shop" className="h-14 w-auto object-contain" />
       </div>
 
-      <div className="flex flex-col gap-0.5">
-        <div className="eyebrow mb-1 px-2.5">App Studio</div>
-        {NAV.map(({ to, label, hint, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `flex items-start gap-2.5 rounded-lg px-2.5 py-2 transition ${isActive ? 'border border-black/5 bg-white shadow-sm' : 'text-neutral-600 hover:bg-white/60'}`
-            }
-          >
-            <Icon size={15} className="mt-0.5 text-neutral-500" />
-            <span>
-              <span className="block text-[13px] font-medium">{label}</span>
-              {unsaved[to] ? <span className="block text-[11px] font-medium text-amber-700">Unsaved changes</span> : <span className="block text-[11px] text-neutral-400">{hint}</span>}
-            </span>
-          </NavLink>
+      <nav aria-label="App Studio" className="flex flex-col gap-4">
+        <Group title={PAGES_TITLE}>
+          {layout && pagesOf(layout).map((p) => (
+            <Item key={p.id} to={pagePath(p.id)} icon={PAGE_ICONS[p.id] ?? FileText} label={p.label} active={pathname === pagePath(p.id)} changed={changedPages.some((c) => c.id === p.id)} onClick={onNavigate} />
+          ))}
+          <button type="button" disabled={!layout} onClick={addPage} className={itemClass(false)}>
+            <FilePlus2 size={15} className="shrink-0 text-neutral-500" /> Add a new page
+          </button>
+        </Group>
+        {SETTINGS_GROUPS.map((g) => (
+          <Group key={g.title} title={g.title}>
+            {g.items.map((s) => (
+              <Item key={s.key} to={`/settings#${s.key}`} icon={s.icon} label={s.label} active={setting?.key === s.key} changed={changedSettings.some((c) => c.key === s.key)} onClick={onNavigate} />
+            ))}
+          </Group>
         ))}
-      </div>
+      </nav>
 
-      <div className="flex flex-col gap-0.5">
-        <div className="eyebrow mb-1 px-2.5">Settings</div>
-        {SETTINGS_TABS.map(([k, l]) => {
-          const active = pathname === '/settings' && currentTab === k
-          return (
-            <NavLink
-              key={k}
-              to={`/settings#${k}`}
-              onClick={onNavigate}
-              className={`flex items-center gap-2.5 px-2.5 py-1.5 text-[13px] ${active ? 'font-medium text-ink' : 'text-neutral-600 hover:text-ink'}`}
-            >
-              <span className={`size-1.5 rounded-full ${active ? 'bg-lime-deep' : 'bg-neutral-300'}`} />
-              {l}
-            </NavLink>
-          )
-        })}
-      </div>
-
-      <div className="mt-auto flex flex-col gap-1 px-2.5">
-        <div className="truncate text-[11px] text-neutral-400">{demoLogin ? 'Demo mode · logins not set up' : user?.email}</div>
+      <div className="mt-auto flex shrink-0 flex-col gap-1 px-2.5">
+        <div className="truncate text-[11px] text-neutral-500">{demoLogin ? 'Demo mode · logins not set up' : user?.email}</div>
         {!demoLogin && (
-          <button onClick={signOut} className="flex items-center gap-2 py-1.5 text-[12px] text-neutral-400 hover:text-ink">
+          <button onClick={signOut} className="flex items-center gap-2 py-1.5 text-[12px] text-neutral-500 hover:text-ink">
             <LogOut size={13} /> Sign out
           </button>
         )}
@@ -112,8 +86,9 @@ function Sidebar({ className = 'hidden lg:flex w-60', onNavigate }) {
 export default function StudioLayout() {
   const [open, setOpen] = useState(false)
   const { pathname, hash } = useLocation()
-  const unsaved = useUnsavedPages()
-  const anyUnsaved = unsaved['/'] || unsaved['/settings']
+  const unsavedPages = useHasUnsaved('builder')
+  const unsavedSettings = useHasUnsaved('settings')
+  const anyUnsaved = unsavedPages || unsavedSettings
 
   // Changing pages keeps unsaved changes, so only leaving the site asks.
   useEffect(() => {
@@ -123,7 +98,10 @@ export default function StudioLayout() {
     return () => window.removeEventListener('beforeunload', h)
   }, [anyUnsaved])
 
-  useEffect(() => setOpen(false), [pathname, hash])
+  useEffect(() => {
+    setOpen(false)
+    window.scrollTo(0, 0)
+  }, [pathname, hash])
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
   }, [open])
@@ -131,8 +109,8 @@ export default function StudioLayout() {
   return (
     <div className="min-h-screen sm:p-3 md:p-5">
       <div className="flex min-h-screen gap-4 bg-panel p-3 sm:min-h-[calc(100vh-1.5rem)] sm:rounded-[28px] sm:border sm:border-white sm:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.25)] md:min-h-[calc(100vh-2.5rem)]">
-        <IconRail />
-        <Sidebar />
+        {/* Stays in view while the page scrolls. */}
+        <Sidebar className="sticky top-8 hidden h-[calc(100vh-4rem)] w-60 self-start lg:flex" />
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* phone / tablet top bar */}
@@ -143,12 +121,13 @@ export default function StudioLayout() {
               </div>
               <span className="eyebrow">App Studio</span>
             </div>
-            <button aria-label="Open menu" onClick={() => setOpen(true)} className="grid size-9 place-items-center rounded-full bg-ink text-white">
-              <Menu size={16} />
+            <button onClick={() => setOpen(true)} className="flex h-9 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-medium text-white">
+              <Menu size={16} /> Menu
+              {anyUnsaved && <span role="img" aria-label="Changes not published yet" className="size-2 rounded-full bg-amber-500" />}
             </button>
           </div>
 
-          <main className="min-w-0 flex-1 pb-20 md:pb-2">
+          <main className="min-w-0 flex-1 pb-2">
             <Outlet />
           </main>
         </div>
@@ -164,21 +143,6 @@ export default function StudioLayout() {
           <Sidebar className="flex w-full flex-1" onNavigate={() => setOpen(false)} />
         </div>
       </div>
-
-      {/* bottom tab bar (phones) */}
-      <nav className="fixed inset-x-3 bottom-3 z-40 flex justify-around rounded-full bg-ink p-1.5 shadow-xl md:hidden">
-        {NAV.map(({ to, icon: Icon, label }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            className={({ isActive }) => `flex h-10 flex-1 items-center justify-center gap-2 rounded-full text-[12px] transition ${isActive ? 'bg-lime font-medium text-ink' : 'text-neutral-400'}`}
-          >
-            <Icon size={16} /> {label}
-            {unsaved[to] && <span className="size-1.5 rounded-full bg-amber-500" title="Unsaved changes" />}
-          </NavLink>
-        ))}
-      </nav>
     </div>
   )
 }

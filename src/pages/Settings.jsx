@@ -1,37 +1,24 @@
-// App settings: everything in the Black Petals app that doesn't come from Shopify.
-// Read by the app (lib/appConfig.ts) the next time it opens. The app's pages are edited in the App builder.
+// The settings sections of the menu: everything in the app that is not a page layout or from Shopify.
+// Read by the app (lib/appConfig.ts) the next time it opens. Names and places are in config/menu.js.
 import { useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { DndContext, closestCenter } from '@dnd-kit/core'
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import {
-  Plus, Trash2, ArrowUp, ArrowDown, LayoutTemplate, ArrowRight, ShoppingBag, Menu, Library,
-  Package, Type, LifeBuoy, RefreshCw, Store, X, PauseCircle, Eye, EyeOff, GripVertical,
-} from 'lucide-react'
+import { Plus, Trash2, ArrowUp, X, PauseCircle, GripVertical } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import Toggle from '../components/Toggle'
 import { Field } from '../components/Field'
 import { AppPages, LinkInput, IconBtn, AddButton } from '../components/AppFields'
 import CollectionPicker from '../components/CollectionPicker'
 import UnsavedBar from '../components/UnsavedBar'
-import { useAppSettings, useSaveAppSettings, useCollections } from '../lib/queries'
-import { useUnsaved } from '../lib/unsaved'
+import { useSaveAppSettings, useCollections } from '../lib/queries'
+import { useSettingsEdits } from '../lib/edits'
 import { useDragSensors } from '../lib/drag'
 import { EMIRATES } from '../config/appContract'
-import { isShown, isTabShown } from '../config/hiddenFeatures'
-import { APP_ICONS, GRADIENTS, controlProblems, uidc, withControlDefaults } from '../shared/appControls'
-
-const TABS = [
-  ['ordering', 'Ordering', ShoppingBag],
-  ['menu', 'Menu & shortcuts', Menu],
-  ['collections', 'Collections', Library],
-  ['product', 'Product & cart', Package],
-  ['texts', 'Texts', Type],
-  ['support', 'Support & links', LifeBuoy],
-  ['updates', 'App updates', RefreshCw],
-  ['branches', 'Branches', Store],
-].filter(([k]) => isTabShown(k))
+import { settingFor } from '../config/menu'
+import { isShown } from '../config/hiddenFeatures'
+import { APP_ICONS, GRADIENTS, controlProblems, uidc } from '../shared/appControls'
 
 const move = (list, i, d) => {
   const j = i + d
@@ -41,34 +28,39 @@ const move = (list, i, d) => {
   return n
 }
 
-// Everything edited on this page. The page layouts are the App builder's.
-const settingsOf = ({ home: _home, pages: _pages, banner: _banner, ...settings }) => settings
-const restore = (kept) => ({ ...kept, ...withControlDefaults(kept) })
+const EDITORS = {
+  ordering: Ordering,
+  menu: SideMenu,
+  shortcuts: Shortcuts,
+  'category-tabs': CategoryTabs,
+  occasions: Occasions,
+  names: CollectionNames,
+  texts: Texts,
+  product: ProductExtras,
+  support: Support,
+  branches: Branches,
+  updates: UpdateMessage,
+}
 
 export default function Settings() {
-  const { data, isLoading } = useAppSettings()
+  const { value: cfg, set: setCfg, discard, saved, unsaved, outdated, data, loading, changed } = useSettingsEdits()
   const { data: colData } = useCollections()
-  const published = useMemo(() => (data?.config ? settingsOf(data.config) : undefined), [data])
-  const { value: cfg, set: setCfg, discard, saved, unsaved, outdated } = useUnsaved('settings', published, restore)
   const save = useSaveAppSettings(saved)
-  const navigate = useNavigate()
-  const hash = useLocation().hash.slice(1)
-  const tab = TABS.some(([k]) => k === hash) ? hash : TABS[0][0]
+  const section = settingFor(useLocation().hash)
+  const Editor = EDITORS[section.key]
   const collections = colData?.collections ?? []
 
   const problems = useMemo(() => (cfg ? controlProblems(cfg) : []), [cfg])
 
-  if (isLoading || !cfg) return <p className="py-10 text-center text-[13px] text-neutral-400">Loading settings…</p>
+  if (loading) return <p className="py-10 text-center text-[13px] text-neutral-400">Loading settings…</p>
 
   // set('store', { ordersOpen: false }) merges into an object group; set('menu', [...]) replaces a list.
   const set = (group, v) => setCfg((c) => ({ ...c, [group]: Array.isArray(v) || typeof v !== 'object' ? v : { ...c[group], ...v } }))
-  const choose = (k) => navigate(`#${k}`, { replace: true })
-  const p = { cfg, set, collections }
 
   return (
     <AppPages.Provider value={data.config.pages.custom}>
     <div className="flex flex-col gap-4 pb-16">
-      <PageHeader title="App settings" demo={data.demo} subtitle="Controls the Black Petals app. Products, prices and orders come from Shopify; everything else is set here.">
+      <PageHeader group={section.group} title={section.label} where={section.where} demo={data.demo}>
         {!unsaved && <span className="text-[12px] text-neutral-500">Everything is published</span>}
       </PageHeader>
 
@@ -83,43 +75,17 @@ export default function Settings() {
         </div>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <nav className="fade-x no-scrollbar flex gap-1 overflow-x-auto lg:sticky lg:top-4 lg:flex-col lg:overflow-visible">
-          {TABS.map(([k, label, Icon]) => (
-            <button
-              key={k}
-              onClick={() => choose(k)}
-              className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-[13px] transition ${tab === k ? 'border border-black/5 bg-white font-medium shadow-sm' : 'text-neutral-600 hover:bg-white/60'}`}
-            >
-              <Icon size={15} className="text-neutral-500" /> {label}
-            </button>
-          ))}
-          <Link to="/" className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-[13px] text-neutral-600 hover:bg-white/60 lg:mt-2 lg:border-t lg:border-black/5 lg:pt-3">
-            <LayoutTemplate size={15} className="text-neutral-500" /> App builder <ArrowRight size={12} className="text-neutral-400" />
-          </Link>
-        </nav>
-
-        <div className="flex min-w-0 flex-col gap-4">
-          {tab === 'ordering' && <Ordering {...p} />}
-          {tab === 'menu' && <MenuTab {...p} />}
-          {tab === 'collections' && <CollectionsTab {...p} />}
-          {tab === 'product' && <ProductTab {...p} />}
-          {tab === 'texts' && <TextsTab {...p} />}
-          {tab === 'support' && <SupportTab {...p} />}
-          {tab === 'updates' && <UpdatesTab {...p} />}
-          {tab === 'branches' && <BranchesTab {...p} />}
-        </div>
-      </div>
+      <Editor key={section.key} cfg={cfg} set={set} collections={collections} />
 
       {unsaved && (
         <UnsavedBar
-          title="Unsaved changes in App settings"
+          title={changed.length ? `Not published yet: ${changed.map((c) => c.label).join(', ')}` : 'Changes not published yet'}
           note="Kept on this computer while you use other pages. Customers don’t see them until you publish."
           warning={outdated && 'The published settings changed after you started. Publishing replaces them with yours.'}
           blocked={problems[0]}
           publishing={save.isPending}
           onPublish={() => save.mutate(cfg)}
-          onDiscard={() => confirm('Discard all unsaved changes in App settings?') && discard()}
+          onDiscard={() => confirm(`Discard your changes in ${changed.map((c) => c.label).join(', ') || 'the settings'}?`) && discard()}
         />
       )}
     </div>
@@ -257,112 +223,138 @@ function Ordering({ cfg, set }) {
   )
 }
 
-// ---------------------------------------------------------------- Menu & shortcuts
+// ---------------------------------------------------------------- Menus & lists
 
 const BUILT_IN_MENU = ['home', 'occasion', 'seasonal', 'categories', 'cart', 'deals', 'orders', 'trackorder', 'receipt', 'wishlist', 'settings', 'help']
 
-function MenuTab({ cfg, set, collections }) {
-  const menu = cfg.menu
-  const qa = cfg.quickActions
-  const setItem = (i, patch) => set('menu', menu.map((m, j) => (j === i ? { ...m, ...patch } : m)))
-  const setQa = (i, patch) => set('quickActions', qa.map((m, j) => (j === i ? { ...m, ...patch } : m)))
-  return (
-    <>
-      <Card title="Side menu" hint="The ☰ menu on the home screen, top to bottom. Items set to “Nothing” do nothing when tapped. Hide them until they're ready.">
-        <ul className="flex flex-col gap-2">
-          {menu.map((m, i) => (
-            <Row
-              key={m.id}
-              enabled={m.enabled}
-              onToggle={(v) => setItem(i, { enabled: v })}
-              onUp={i > 0 && (() => set('menu', move(menu, i, -1)))}
-              onDown={i < menu.length - 1 && (() => set('menu', move(menu, i, 1)))}
-              onRemove={!BUILT_IN_MENU.includes(m.id) && (() => set('menu', menu.filter((_, j) => j !== i)))}
-            >
-              <div className="grid flex-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_130px_90px] 2xl:grid-cols-[minmax(0,1fr)_120px_80px_minmax(0,1.5fr)]">
-                <input className="input" maxLength={28} value={m.label} onChange={(e) => setItem(i, { label: e.target.value })} aria-label="Label" />
-                <IconSelect value={m.icon} onChange={(icon) => setItem(i, { icon })} />
-                <input className="input uppercase" maxLength={6} value={m.badge} onChange={(e) => setItem(i, { badge: e.target.value.toUpperCase() })} placeholder="Badge" aria-label="Badge" />
-                {m.id !== 'home' ? (
-                  <div className="sm:col-span-3 2xl:col-span-1"><LinkInput value={m.link} onChange={(link) => setItem(i, { link })} collections={collections} /></div>
-                ) : (
-                  <p className="self-center text-[11px] text-neutral-500 sm:col-span-3 2xl:col-span-1">Closes the menu and stays on the home screen.</p>
-                )}
-              </div>
-            </Row>
-          ))}
-        </ul>
-        <AddButton onClick={() => set('menu', [...menu, { id: uidc('menu'), icon: 'local-florist', label: 'New item', enabled: true, badge: '', link: { type: 'collection', value: collections[0]?.handle ?? '' } }])}>Add menu item</AddButton>
-      </Card>
+// The app leaves out anything that opens nothing. Home and Wishlist work without a link.
+const opensNothing = (item) => item.link.type === 'none' && item.id !== 'home' && item.id !== 'wishlist'
 
-      <Card title="Quick actions" hint="The colourful shortcut cards on the home screen. Show or hide the whole row in the App builder.">
-        <ul className="flex flex-col gap-2">
-          {qa.map((q, i) => (
-            <Row
-              key={q.id}
-              enabled={q.enabled}
-              onToggle={(v) => setQa(i, { enabled: v })}
-              onUp={i > 0 && (() => set('quickActions', move(qa, i, -1)))}
-              onDown={i < qa.length - 1 && (() => set('quickActions', move(qa, i, 1)))}
-              onRemove={() => set('quickActions', qa.filter((_, j) => j !== i))}
-              lead={<span className="grid size-10 shrink-0 place-items-center rounded-xl text-[9px] font-bold leading-tight text-white" style={{ background: `linear-gradient(135deg, ${q.colors[0]}, ${q.colors[1]})` }}>{q.label.slice(0, 8)}</span>}
-            >
-              <div className="grid flex-1 gap-2 sm:grid-cols-2">
-                <input className="input" maxLength={22} value={q.label} onChange={(e) => setQa(i, { label: e.target.value })} aria-label="Label" />
-                <input className="input" maxLength={22} value={q.subtitle} onChange={(e) => setQa(i, { subtitle: e.target.value })} placeholder="Small text (optional)" aria-label="Small text" />
-                <IconSelect value={q.icon} onChange={(icon) => setQa(i, { icon })} />
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {GRADIENTS.map((g) => (
-                    <button key={g.join()} type="button" onClick={() => setQa(i, { colors: g })} aria-label={`Colour ${g[0]}`} className={`size-7 rounded-full border-2 ${q.colors[0] === g[0] ? 'border-lime-deep ring-2 ring-ink' : 'border-white shadow-sm'}`} style={{ background: `linear-gradient(135deg, ${g[0]}, ${g[1]})` }} />
-                  ))}
+function SideMenu({ cfg, set, collections }) {
+  const menu = cfg.menu
+  const setItem = (i, patch) => set('menu', menu.map((m, j) => (j === i ? { ...m, ...patch } : m)))
+  return (
+    <Card title="Items in the menu" hint="Same order as in the app. Drag to move.">
+      <SortableRows items={menu} onChange={(list) => set('menu', list)}>
+        {menu.map((m, i) => (
+          <Row
+            key={m.id}
+            id={m.id}
+            name={m.label}
+            enabled={m.enabled}
+            noLink={opensNothing(m)}
+            onToggle={(v) => setItem(i, { enabled: v })}
+            onRemove={!BUILT_IN_MENU.includes(m.id) && (() => set('menu', menu.filter((_, j) => j !== i)))}
+          >
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_130px_110px] 2xl:grid-cols-[minmax(0,1fr)_130px_110px_minmax(0,1.5fr)]">
+              <Field label="Name"><input className="input" maxLength={28} value={m.label} onChange={(e) => setItem(i, { label: e.target.value })} /></Field>
+              <Field label="Icon"><IconSelect value={m.icon} onChange={(icon) => setItem(i, { icon })} /></Field>
+              <Field label="Red tag (optional)"><input className="input uppercase placeholder:normal-case" maxLength={6} value={m.badge} onChange={(e) => setItem(i, { badge: e.target.value.toUpperCase() })} placeholder="e.g. NEW" /></Field>
+              {m.id === 'home' ? (
+                <p className="text-[12px] text-neutral-500 sm:col-span-3 2xl:col-span-1 2xl:self-end 2xl:pb-2.5">Closes the menu and stays on the home page.</p>
+              ) : (
+                <div className="sm:col-span-3 2xl:col-span-1">
+                  <LinkInput value={m.link} onChange={(link) => setItem(i, { link })} collections={collections} />
+                  {m.id === 'wishlist' && m.link.type === 'none' && <p className="mt-1 text-[12px] text-neutral-500">Opens the customer’s wishlist unless you choose something else.</p>}
                 </div>
-                <div className="sm:col-span-2"><LinkInput value={q.link} onChange={(link) => setQa(i, { link })} collections={collections} /></div>
-              </div>
-            </Row>
-          ))}
-        </ul>
-        <AddButton onClick={() => set('quickActions', [...qa, { id: uidc('qa'), icon: 'local-florist', label: 'New shortcut', subtitle: '', colors: GRADIENTS[qa.length % GRADIENTS.length], enabled: true, link: { type: 'none' } }])}>Add quick action</AddButton>
-      </Card>
-    </>
+              )}
+            </div>
+          </Row>
+        ))}
+      </SortableRows>
+      <AddButton onClick={() => set('menu', [...menu, { id: uidc('menu'), icon: 'local-florist', label: 'New item', enabled: true, badge: '', link: { type: 'collection', value: collections[0]?.handle ?? '' } }])}>Add menu item</AddButton>
+    </Card>
   )
 }
 
-// ---------------------------------------------------------------- Collections
+function Shortcuts({ cfg, set, collections }) {
+  const qa = cfg.quickActions
+  const setQa = (i, patch) => set('quickActions', qa.map((m, j) => (j === i ? { ...m, ...patch } : m)))
+  return (
+    <Card title="Cards in the row" hint="Same order as in the app. Drag to move. To move or hide the whole row, open Home page in the menu.">
+      <SortableRows items={qa} onChange={(list) => set('quickActions', list)}>
+        {qa.map((q, i) => (
+          <Row
+            key={q.id}
+            id={q.id}
+            name={q.label}
+            enabled={q.enabled}
+            noLink={q.link.type === 'none'}
+            onToggle={(v) => setQa(i, { enabled: v })}
+            onRemove={() => set('quickActions', qa.filter((_, j) => j !== i))}
+            color={q.colors}
+          >
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Field label="Name"><input className="input" maxLength={22} value={q.label} onChange={(e) => setQa(i, { label: e.target.value })} /></Field>
+              <Field label="Small text under the name (optional)"><input className="input" maxLength={22} value={q.subtitle} onChange={(e) => setQa(i, { subtitle: e.target.value })} /></Field>
+              <Field label="Icon"><IconSelect value={q.icon} onChange={(icon) => setQa(i, { icon })} /></Field>
+              <div role="group" aria-label="Card colour" className="flex flex-col gap-1 text-[12px] text-neutral-500">
+                Card colour
+                <div className="flex flex-wrap items-center gap-1.5 py-1">
+                  {GRADIENTS.map((g) => (
+                    <button key={g.join()} type="button" onClick={() => setQa(i, { colors: g })} aria-pressed={q.colors[0] === g[0]} aria-label={`Colour ${g[0]}`} className={`size-7 rounded-full border-2 ${q.colors[0] === g[0] ? 'border-lime-deep ring-2 ring-ink' : 'border-white shadow-sm'}`} style={{ background: `linear-gradient(135deg, ${g[0]}, ${g[1]})` }} />
+                  ))}
+                </div>
+              </div>
+              <LinkInput value={q.link} onChange={(link) => setQa(i, { link })} collections={collections} />
+            </div>
+          </Row>
+        ))}
+      </SortableRows>
+      <AddButton onClick={() => set('quickActions', [...qa, { id: uidc('qa'), icon: 'local-florist', label: 'New card', subtitle: '', colors: GRADIENTS[qa.length % GRADIENTS.length], enabled: true, link: { type: 'none' } }])}>Add quick action card</AddButton>
+    </Card>
+  )
+}
 
-function CollectionsTab({ cfg, set, collections }) {
-  const c = cfg.collections
-  const setC = (patch) => set('collections', patch)
+function CategoryTabs({ cfg, set }) {
+  return (
+    <Card title="Tabs, in order" hint="Ticked collections show in the app. Drag to change the order.">
+      <CollectionPicker label="Category tabs" startOpen handles={cfg.collections.categoryTabs} onChange={(categoryTabs) => set('collections', { categoryTabs })} />
+    </Card>
+  )
+}
+
+function Occasions({ cfg, set }) {
+  const lists = [
+    ['occasionGroups', '“Shop by Occasion” screen'],
+    ['seasonalGroups', '“Seasonal Collections” screen'],
+  ]
+  return lists.map(([key, title]) => (
+    <Card key={key} title={title} hint="Each group is a heading with collections under it. Drag groups and collections to change their order.">
+      <GroupList groups={cfg.collections[key]} onChange={(groups) => set('collections', { [key]: groups })} />
+    </Card>
+  ))
+}
+
+function CollectionNames({ cfg, set, collections }) {
+  const names = cfg.collections.nameOverrides
+  const setNames = (nameOverrides) => set('collections', { nameOverrides })
   const title = (h) => collections.find((x) => x.handle === h)?.title
   return (
-    <>
-      <Card title="Category tabs" hint='The tabs next to "All" on the Categories screen, in order. Ticked collections show in the app; drag to change the order.'>
-        <CollectionPicker label="Category tabs" startOpen handles={c.categoryTabs} onChange={(categoryTabs) => setC({ categoryTabs })} />
-      </Card>
-
-      {[['occasionGroups', 'Shop by occasion', 'Groups on the “Shop by Occasion” screen. Drag groups and collections to change their order.'], ['seasonalGroups', 'Seasonal collections', 'Groups on the “Seasonal Collections” screen. Drag groups and collections to change their order.']].map(([key, label, hint]) => (
-        <Card key={key} title={label} hint={hint}>
-          <GroupList groups={c[key]} onChange={(groups) => setC({ [key]: groups })} />
-        </Card>
-      ))}
-
-      <Card title="Short names" hint="Show a shorter name in the app when a Shopify collection title is long.">
-        <ul className="flex flex-col gap-1.5">
-          {Object.entries(c.nameOverrides).map(([h, name]) => (
-            <li key={h} className="flex items-center gap-2">
-              <span className="w-[45%] truncate text-[12px] text-neutral-500" title={h}>{title(h) || h}</span>
-              <span className="text-neutral-300">→</span>
-              <input className="input min-w-0 flex-1" maxLength={30} value={name} onChange={(e) => setC({ nameOverrides: { ...c.nameOverrides, [h]: e.target.value } })} />
-              <IconBtn title="Remove" danger onClick={() => { const n = { ...c.nameOverrides }; delete n[h]; setC({ nameOverrides: n }) }}><Trash2 size={12} /></IconBtn>
-            </li>
-          ))}
-        </ul>
-        <CollectionSelect
-          placeholder="+ Shorten another collection's name…"
-          collections={collections.filter((x) => !(x.handle in c.nameOverrides))}
-          onPick={(h) => setC({ nameOverrides: { ...c.nameOverrides, [h]: title(h) || h } })}
-        />
-      </Card>
-    </>
+    <Card title="Shorter names" hint="When a Shopify collection name is too long, choose what the app shows instead. The name in Shopify stays the same.">
+      {Object.keys(names).length > 0 && (
+        <div className="flex items-center gap-2 text-[12px] text-neutral-500">
+          <span className="w-[45%]">Name in Shopify</span>
+          <span className="invisible">→</span>
+          <span>Name in the app</span>
+        </div>
+      )}
+      <ul className="flex flex-col gap-1.5">
+        {Object.entries(names).map(([h, name]) => (
+          <li key={h} className="flex items-center gap-2">
+            <span className="w-[45%] truncate text-[13px] text-neutral-600" title={h}>{title(h) || h}</span>
+            <span className="text-neutral-300">→</span>
+            <input className="input min-w-0 flex-1" maxLength={30} value={name} aria-label={`Name in the app for ${title(h) || h}`} onChange={(e) => setNames({ ...names, [h]: e.target.value })} />
+            <IconBtn title="Remove" danger onClick={() => { const n = { ...names }; delete n[h]; setNames(n) }}><Trash2 size={12} /></IconBtn>
+          </li>
+        ))}
+      </ul>
+      <CollectionSelect
+        placeholder="+ Shorten another collection's name…"
+        collections={collections.filter((x) => !(x.handle in names))}
+        onPick={(h) => setNames({ ...names, [h]: title(h) || h })}
+      />
+    </Card>
   )
 }
 
@@ -426,14 +418,14 @@ function CollectionSelect({ collections, onPick, placeholder }) {
   )
 }
 
-// ---------------------------------------------------------------- Product & cart
+// ---------------------------------------------------------------- Shop details
 
-function ProductTab({ cfg, set, collections }) {
+function ProductExtras({ cfg, set, collections }) {
   const p = cfg.product
   const setP = (patch) => set('product', patch)
   return (
     <>
-      <Card title="Add-ons" hint="Extras like balloons, offered on the product page and in the cart. They are the products of one Shopify collection." action={<Toggle checked={p.addOnsEnabled} onChange={(v) => setP({ addOnsEnabled: v })} label="Offer add-ons" />}>
+      <Card title="Add-ons" hint="Extras like balloons that customers can add to a bouquet. They are the products of one Shopify collection." action={<Toggle checked={p.addOnsEnabled} onChange={(v) => setP({ addOnsEnabled: v })} label="Offer add-ons" />}>
         <div className={`grid gap-3 sm:grid-cols-3 ${p.addOnsEnabled ? '' : 'pointer-events-none opacity-40'}`}>
           <Field label="Add-ons collection">
             <select className="input" value={p.addOnsCollection} onChange={(e) => setP({ addOnsCollection: e.target.value })}>
@@ -441,17 +433,17 @@ function ProductTab({ cfg, set, collections }) {
               {collections.map((c) => <option key={c.handle} value={c.handle}>{c.title}</option>)}
             </select>
           </Field>
-          <Field label="Title on product page"><input className="input" maxLength={30} value={p.addOnsTitle} onChange={(e) => setP({ addOnsTitle: e.target.value })} /></Field>
-          <Field label="Title in cart"><input className="input" maxLength={30} value={p.cartAddOnsTitle} onChange={(e) => setP({ cartAddOnsTitle: e.target.value })} /></Field>
+          <Field label="Heading on the product page"><input className="input" maxLength={30} value={p.addOnsTitle} onChange={(e) => setP({ addOnsTitle: e.target.value })} /></Field>
+          <Field label="Heading in the cart"><input className="input" maxLength={30} value={p.cartAddOnsTitle} onChange={(e) => setP({ cartAddOnsTitle: e.target.value })} /></Field>
         </div>
       </Card>
 
-      <Card title="Product page">
+      <Card title="Under the product name and price">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label='Shipping label under the price (empty = hidden)'><input className="input" maxLength={24} value={p.shippingLabel} onChange={(e) => setP({ shippingLabel: e.target.value })} /></Field>
+          <Field label='Label when delivery is free (empty = hidden)'><input className="input" maxLength={24} value={p.shippingLabel} onChange={(e) => setP({ shippingLabel: e.target.value })} /></Field>
           <div className="flex flex-col justify-end gap-1 pb-1">
             <Toggle checked={p.showRating} onChange={(v) => setP({ showRating: v })} label="Show star rating" />
-            {p.showRating && <span className="text-[11px] text-amber-700">The app has no real reviews yet, so this shows 4.8 for every product. Consider hiding it.</span>}
+            {p.showRating && <span className="text-[11px] text-neutral-500">Nothing shows yet: the app only shows stars for real reviews, and it doesn’t receive any.</span>}
           </div>
         </div>
       </Card>
@@ -467,35 +459,41 @@ function ProductTab({ cfg, set, collections }) {
   )
 }
 
-// ---------------------------------------------------------------- Texts, support, updates, branches
-
-function TextsTab({ cfg, set }) {
+function Texts({ cfg, set }) {
   const b = cfg.brand
   const f = (k, label, max = 40) => (
     <Field label={label}><input className="input" maxLength={max} value={b[k]} onChange={(e) => set('brand', { [k]: e.target.value })} /></Field>
   )
   return (
-    <Card title="Texts in the app" hint="Words customers see on the opening screens and the home screen.">
-      <div className="grid gap-3 sm:grid-cols-2">
-        {f('appName', 'App name (home header, menu)', 24)}
-        {f('headerLocation', 'Location under the name (home header)', 24)}
-        {f('drawerTagline', 'Menu tagline')}
-        {f('splashTagline', 'Opening screen tagline')}
-        {f('splashLoading', 'Opening screen loading text')}
-        {f('signinTagline', 'Sign-in screen tagline', 60)}
-      </div>
-    </Card>
+    <>
+      <Card title="App name" hint="Shown on the opening screen, the sign-in screen, the home page and the side menu.">
+        <div className="grid gap-3 sm:grid-cols-2">{f('appName', 'App name', 24)}</div>
+      </Card>
+      <Card title="Opening and sign-in screens">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {f('splashTagline', 'Opening screen: line under the name')}
+          {f('splashLoading', 'Opening screen: loading text')}
+          {f('signinTagline', 'Sign-in screen: line under the name', 60)}
+        </div>
+      </Card>
+      <Card title="Home page and side menu">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {f('headerLocation', 'Home page: location under the name', 24)}
+          {f('drawerTagline', 'Side menu: line under the name')}
+        </div>
+      </Card>
+    </>
   )
 }
 
-function SupportTab({ cfg, set }) {
+function Support({ cfg, set }) {
   const s = cfg.support
   const f = (k, label, placeholder, cls = '') => (
     <Field label={label}><input className={`input ${cls}`} value={s[k]} placeholder={placeholder} onChange={(e) => set('support', { [k]: e.target.value.trim() })} /></Field>
   )
   return (
     <>
-      <Card title="Contact" hint='Shown in My Account and used by "Contact us" links and the Help & Support menu item. Leave a field empty to hide it.'>
+      <Card title="Contact" hint="Leave a field empty to hide it. “Contact us” opens WhatsApp, or the phone or email if there is no WhatsApp number.">
         <div className="grid gap-3 sm:grid-cols-2">
           {f('whatsapp', 'WhatsApp number (with country code, digits only)', '9715XXXXXXXX', 'num')}
           {f('phone', 'Phone number', '+9715XXXXXXXX', 'num')}
@@ -503,7 +501,7 @@ function SupportTab({ cfg, set }) {
           {f('instagram', 'Instagram username', 'yourshop')}
         </div>
       </Card>
-      <Card title="Legal links" hint="Opened from My Account.">
+      <Card title="Legal links" hint="Opened from “About” in My Account.">
         <div className="grid gap-3 sm:grid-cols-2">
           {f('privacyUrl', 'Privacy policy', 'https://…')}
           {f('termsUrl', 'Terms of service (optional)', 'https://…')}
@@ -513,7 +511,7 @@ function SupportTab({ cfg, set }) {
   )
 }
 
-function UpdatesTab({ cfg, set }) {
+function UpdateMessage({ cfg, set }) {
   const u = cfg.updates
   const f = (k, label, placeholder) => (
     <Field label={label}><input className="input" value={u[k]} placeholder={placeholder} onChange={(e) => set('updates', { [k]: e.target.value.trim() })} /></Field>
@@ -534,10 +532,10 @@ function UpdatesTab({ cfg, set }) {
   )
 }
 
-function BranchesTab({ cfg, set }) {
+function Branches({ cfg, set }) {
   const branch = (i, k, v) => set('branches', cfg.branches.map((b, j) => (j === i ? { ...b, [k]: v } : b)))
   return (
-    <Card title="Branches shown in the app" hint="Name, phone and hours appear in the pickup list and order tracking. Map positions come from each shop's Plus Code.">
+    <Card title="Your shops" hint="Map positions come from each shop's Plus Code.">
       <div className="no-scrollbar overflow-x-auto">
         <table className="w-full min-w-[640px] text-[12px]">
           <thead><tr className="eyebrow text-left"><th className="py-2 font-normal">Shop</th><th className="py-2 font-normal">Phone</th><th className="py-2 font-normal">Hours</th><th className="py-2 font-normal">Map position</th></tr></thead>
@@ -574,16 +572,37 @@ function Card({ title, hint, action, children }) {
   )
 }
 
-function Row({ enabled, onToggle, onUp, onDown, onRemove, lead, children }) {
+function SortableRows({ items, onChange, children }) {
+  const sensors = useDragSensors()
+  const ids = items.map((x) => x.id)
+  const onDragEnd = ({ active, over }) => {
+    if (over && active.id !== over.id) onChange(arrayMove(items, ids.indexOf(active.id), ids.indexOf(over.id)))
+  }
   return (
-    <li className={`flex items-start gap-2 rounded-xl border border-black/5 bg-panel/60 p-2.5 ${enabled ? '' : 'opacity-60'}`}>
-      {lead}
-      {children}
-      <div className="flex shrink-0 flex-col items-center gap-0.5 sm:flex-row">
-        <IconBtn title={enabled ? 'Hide in app' : 'Show in app'} onClick={() => onToggle(!enabled)}>{enabled ? <Eye size={13} /> : <EyeOff size={13} />}</IconBtn>
-        <IconBtn title="Move up" disabled={!onUp} onClick={() => onUp && onUp()}><ArrowUp size={13} /></IconBtn>
-        <IconBtn title="Move down" disabled={!onDown} onClick={() => onDown && onDown()}><ArrowDown size={13} /></IconBtn>
-        {onRemove && <IconBtn title="Remove" danger onClick={onRemove}><Trash2 size={13} /></IconBtn>}
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+        <ul className="flex flex-col gap-2">{children}</ul>
+      </SortableContext>
+    </DndContext>
+  )
+}
+
+function Row({ id, name, enabled, noLink, onToggle, onRemove, color, children }) {
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id })
+  return (
+    <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={`rounded-xl border border-black/5 bg-panel p-2.5 ${isDragging ? 'relative z-10 shadow-lg' : ''}`}>
+      <div className="mb-2 flex items-center gap-2">
+        <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Drag ${name}`} title="Drag to move" className="grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center text-neutral-400 hover:text-ink active:cursor-grabbing">
+          <GripVertical size={15} />
+        </button>
+        {color && <span className="size-5 shrink-0 rounded-md" style={{ background: `linear-gradient(135deg, ${color[0]}, ${color[1]})` }} />}
+        <span className={`min-w-0 flex-1 truncate text-[13px] font-medium ${enabled ? '' : 'text-neutral-500'}`}>{name || 'No name'}</span>
+        <Toggle checked={enabled} onChange={onToggle} label="Show in app" />
+        {onRemove && <IconBtn title="Remove" aria-label={`Remove ${name}`} danger onClick={onRemove}><Trash2 size={13} /></IconBtn>}
+      </div>
+      <div className="sm:pl-8">
+        {enabled && noLink && <p className="mb-2 text-[12px] text-amber-800">Customers don’t see this yet because it opens nothing. Choose what it opens below.</p>}
+        {children}
       </div>
     </li>
   )
@@ -591,7 +610,7 @@ function Row({ enabled, onToggle, onUp, onDown, onRemove, lead, children }) {
 
 function IconSelect({ value, onChange }) {
   return (
-    <select className="input" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Icon">
+    <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
       {!APP_ICONS.some(([v]) => v === value) && <option value={value}>{value}</option>}
       {APP_ICONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
     </select>
