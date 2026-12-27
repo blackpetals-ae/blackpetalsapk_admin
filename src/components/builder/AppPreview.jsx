@@ -209,7 +209,7 @@ function Section({ s, collections, quickActions }) {
     return (
       <Titled title="Quick Actions" look={look}>
         <div className="no-scrollbar flex gap-2 overflow-x-auto px-3">
-          {quickActions.filter((q) => q.enabled).map((q) => {
+          {quickActions.filter((q) => q.enabled && q.link.type !== 'none').map((q) => {
             const Icon = ICON[q.icon] || Flower2
             return (
               <div key={q.id} className="flex size-[76px] shrink-0 flex-col justify-between p-2 text-white" style={{ borderRadius: radius, background: `linear-gradient(135deg, ${q.colors[0]}, ${q.colors[1]})` }}>

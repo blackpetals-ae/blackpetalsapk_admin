@@ -29,6 +29,7 @@ export default function App() {
       <Routes>
         <Route element={<StudioLayout />}>
           <Route path="/" element={<Builder />} />
+          <Route path="/pages/:page" element={<Builder />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

@@ -75,7 +75,7 @@ export const SECTION_TYPES = {
   },
   quickActions: {
     label: 'Quick actions',
-    hint: 'The row of shortcut cards (Custom bouquet, Same day, By occasion…).',
+    hint: 'The row of coloured cards (Custom bouquet, Same day, By occasion…).',
     single: true,
     make: () => ({ id: uid('quick'), type: 'quickActions', enabled: true }),
   },

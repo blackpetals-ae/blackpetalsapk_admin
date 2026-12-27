@@ -1,4 +1,4 @@
-// Unsaved changes of App settings and the App builder. They live outside the pages and in this browser's
+// Unsaved changes of the settings and the app pages. They live outside the pages and in this browser's
 // storage, so they survive changing pages and refreshing until they are published or discarded.
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useAuth } from '../context/AuthContext'

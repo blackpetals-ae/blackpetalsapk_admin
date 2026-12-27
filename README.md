@@ -1,8 +1,11 @@
 # Black Petals App Studio
 
-The admin website of the Black Petals mobile app. **App builder** edits the app's pages (home, category,
-product, cart, and pages you create) as sections you drag into order. **App settings** has the menu,
-collections, product page, texts, support links, app updates and branches.
+The admin website of the Black Petals mobile app. Everything is in one menu, listed in `src/config/menu.js`
+with where customers see it:
+
+- **App pages**: home, category, product, cart, and pages you create, as sections you drag into order.
+- **Menus & lists**: side menu, quick action cards, category tabs, occasions and seasons, collection names.
+- **Shop details**: app name and texts, add-ons, contact and legal links, pickup branches, update message.
 
 ## Where things are saved
 Everything is in Shopify, as metaobjects:
@@ -10,11 +13,11 @@ Everything is in Shopify, as metaobjects:
 | Metaobject | What | Who can read it |
 |---|---|---|
 | `bp_app_config` / `main` | What the app shows. Changes when you publish. | The app |
-| `bp_app_layout` / `draft` | The App builder's saved draft | Only this website |
+| `bp_app_layout` / `draft` | The saved draft of the app pages | Only this website |
 | `bp_app_layout` / `v-…` | The last 20 published layouts | Only this website |
 
-App settings and the App builder publish separately: saving one never changes the other.
-Unsaved changes on both pages are kept in the browser (`src/lib/unsaved.js`) until they are published or discarded.
+App pages publish together, and so do all the other sections. Publishing one never changes the other.
+Unsaved changes of both are kept in the browser (`src/lib/unsaved.js`) until they are published or discarded.
 Only super admins (Supabase logins) can sign in. Set these in `.env` on your computer, and in Cloudflare
 for the live website:
 
