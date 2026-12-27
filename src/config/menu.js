@@ -11,7 +11,7 @@ export const SETTINGS_GROUPS = [
     title: 'Menus & lists',
     items: [
       { key: 'home-top', label: 'Top of the home page', icon: PanelTop, where: 'The shop name, the call button and the search bar at the top of the home page.', part: (c) => [c.homeTop, c.support.phone] },
-      { key: 'menu', label: 'Side menu', icon: Menu, where: 'The list that opens when a customer taps ☰ at the top left of the home page.', part: (c) => c.menu },
+      { key: 'menu', label: 'Side menu', icon: Menu, where: 'The list that opens when a customer taps ☰ at the top left of the home page, and its colour.', part: (c) => [c.menu, c.sideMenu] },
       { key: 'shortcuts', label: 'Quick action cards', icon: Zap, where: 'The coloured cards under “Quick Actions” on the home page.', part: (c) => c.quickActions },
       { key: 'category-tabs', label: 'Category tabs', icon: LayoutGrid, where: 'The row of tabs next to “All” at the top of the all flowers screen (Catalog).', part: (c) => c.collections.categoryTabs },
       { key: 'occasions', label: 'Occasions & seasons', icon: ListTree, where: 'The “Shop by Occasion” and “Seasonal Collections” screens.', part: (c) => [c.collections.occasionGroups, c.collections.seasonalGroups] },

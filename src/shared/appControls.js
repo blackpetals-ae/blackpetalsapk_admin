@@ -135,6 +135,9 @@ export const DEFAULT_CONTROLS = {
 
   // Colour of the shop name and height of the search bar on the home page.
   homeTop: HOME_TOP,
+
+  // Colour of the side menu; empty means the app's red. Its items are in `menu`.
+  sideMenu: { color: '' },
 }
 
 export const uidc = (p = 'i') => `${p}-${Math.random().toString(36).slice(2, 8)}`
@@ -176,6 +179,7 @@ export function controlProblems(c) {
   if (c.updates.minVersion && !VERSION.test(c.updates.minVersion)) out.push('Minimum version must look like 1.2.0')
   for (const k of ['privacyUrl', 'termsUrl']) if (c.support[k] && !/^https:\/\//.test(c.support[k])) out.push('Links must start with https://')
   for (const g of [...c.collections.occasionGroups, ...c.collections.seasonalGroups]) if (!g.title.trim()) out.push('Every collection group needs a title')
+  if (c.sideMenu.color && !/^#[0-9a-f]{6}$/i.test(c.sideMenu.color)) out.push('Check the colour in “Side menu”')
   out.push(...buttonProblems(c.buttons), ...homeTopProblems(c.homeTop))
   return [...new Set(out)]
 }
