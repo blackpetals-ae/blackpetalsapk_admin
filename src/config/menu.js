@@ -1,7 +1,7 @@
 // The one menu of App Studio. Every settings section is listed here once: its name in the menu, where
 // customers see it in the app, and `part`, the piece of the settings it edits (used to mark changes).
 import {
-  Building2, Contact, LayoutGrid, ListTree, Menu, PackagePlus, RefreshCw, ShoppingBag, Tags, Type, Zap,
+  Building2, Contact, LayoutGrid, ListTree, Menu, PackagePlus, RefreshCw, RectangleHorizontal, ShoppingBag, Tags, Type, Zap,
 } from 'lucide-react'
 import { BUILT_IN_PAGES } from '../shared/pages'
 import { isTabShown } from './hiddenFeatures'
@@ -15,6 +15,7 @@ export const SETTINGS_GROUPS = [
       { key: 'category-tabs', label: 'Category tabs', icon: LayoutGrid, where: 'The row of tabs next to “All” at the top of the all flowers screen (Catalog).', part: (c) => c.collections.categoryTabs },
       { key: 'occasions', label: 'Occasions & seasons', icon: ListTree, where: 'The “Shop by Occasion” and “Seasonal Collections” screens.', part: (c) => [c.collections.occasionGroups, c.collections.seasonalGroups] },
       { key: 'names', label: 'Collection names', icon: Tags, where: 'Everywhere the app shows the name of a Shopify collection.', part: (c) => c.collections.nameOverrides },
+      { key: 'buttons', label: 'Buttons', icon: RectangleHorizontal, where: 'The filter, cart, buy and other main buttons all over the app.', part: (c) => c.buttons },
     ],
   },
   {

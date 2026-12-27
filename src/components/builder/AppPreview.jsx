@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { DEFAULT_STYLE, IMAGE_SIZES, isLive, timeLeft } from '../../shared/homeLayout'
 import { partOf } from '../../shared/pages'
+import { drawButton } from '../../shared/buttons'
 
 const RED = '#d60407'
 
@@ -31,9 +32,12 @@ export default function AppPreview({ page, customPage, sections: all, config, co
     if (over && active.id !== over.id) onMove(all.findIndex((s) => s.id === active.id), all.findIndex((s) => s.id === over.id))
   }
   const { brand } = config
+  const buy = drawButton(config.buttons.buy)
+  const checkout = drawButton(config.buttons.checkout)
+  const buyShape = { borderRadius: buy.radius(17), padding: `${buy.px(8)}px 0`, fontSize: buy.px(10) }
   return (
     <div data-testid="app-preview" className="mx-auto w-[290px] shrink-0 overflow-hidden rounded-[36px] border-[7px] border-ink bg-[#fafafa] shadow-xl">
-      {page === 'home' && <HomeHeader brand={brand} />}
+      {page === 'home' && <HomeHeader brand={brand} look={drawButton(config.buttons.header)} />}
       {page !== 'home' && page !== 'product' && (
         <div className="flex items-center justify-between border-b border-black/5 bg-white px-3 pb-2.5 pt-4">
           <ChevronLeft size={16} />
@@ -43,7 +47,7 @@ export default function AppPreview({ page, customPage, sections: all, config, co
       )}
 
       <div className="no-scrollbar h-[540px] overflow-y-auto pb-6">
-        {page === 'home' && <SearchBar />}
+        {page === 'home' && <SearchBar look={drawButton(config.buttons.homeFilter)} />}
         {sections.length === 0 && <p className="px-4 py-16 text-center text-[11px] text-neutral-400">{all.length ? 'Every section is hidden.' : 'This page is empty.'}</p>}
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
@@ -58,14 +62,14 @@ export default function AppPreview({ page, customPage, sections: all, config, co
 
       {page === 'product' && (
         <div className="flex gap-2 border-t border-black/5 bg-white p-2.5">
-          <span className="flex-1 rounded-full border border-[#d60407] py-2 text-center text-[10px] font-bold" style={{ color: RED }}>Buy Now</span>
-          <span className="flex flex-1 items-center justify-center gap-1 rounded-full py-2 text-[10px] font-bold text-white" style={{ background: RED }}><ShoppingBag size={10} /> Add to Cart</span>
+          <span className="flex-1 border text-center font-bold" style={{ ...buyShape, borderColor: buy.fill, color: buy.fill }}>Buy Now</span>
+          <span className="flex flex-1 items-center justify-center gap-1 font-bold" style={{ ...buyShape, background: buy.fill, color: buy.ink }}><ShoppingBag size={buy.px(10)} /> Add to Cart</span>
         </div>
       )}
       {page === 'cart' && (
         <div className="flex items-center justify-between border-t border-black/5 bg-white p-2.5">
           <span><span className="block text-[7px] font-bold text-neutral-400">TOTAL PAY</span><span className="text-[13px] font-extrabold">AED 149</span></span>
-          <span className="flex items-center gap-1 rounded-full px-3 py-2 text-[10px] font-bold text-white" style={{ background: RED }}>Proceed to Checkout <ArrowRight size={10} /></span>
+          <span className="flex items-center gap-1 px-3 font-bold" style={{ background: checkout.fill, color: checkout.ink, borderRadius: checkout.radius(17), paddingBlock: checkout.px(8), fontSize: checkout.px(10) }}>Proceed to Checkout <ArrowRight size={checkout.px(10)} /></span>
         </div>
       )}
     </div>
@@ -91,31 +95,31 @@ function Block({ s, locked, selected, onSelect, children }) {
   )
 }
 
-function HomeHeader({ brand }) {
+function HomeHeader({ brand, look }) {
   return (
     <div className="flex items-center justify-between border-b border-[#d60407]/10 bg-[#fff5f7] px-3 pb-2 pt-4">
       <div className="flex items-center gap-2">
-        <Circle><Menu size={13} color={RED} /></Circle>
+        <Circle look={look}><Menu size={look.px(13)} color={look.fill} /></Circle>
         <div>
           <div className="text-[14px] font-extrabold leading-none" style={{ color: RED }}>{brand.appName}</div>
           <div className="mt-0.5 flex items-center gap-0.5 text-[7px] font-bold uppercase tracking-wider text-neutral-500"><MapPin size={7} />{brand.headerLocation}</div>
         </div>
       </div>
       <div className="flex gap-1">
-        <Circle><Bell size={12} color={RED} /></Circle>
-        <Circle><ShoppingCart size={12} color={RED} /></Circle>
+        <Circle look={look}><Bell size={look.px(12)} color={look.fill} /></Circle>
+        <Circle look={look}><ShoppingCart size={look.px(12)} color={look.fill} /></Circle>
       </div>
     </div>
   )
 }
 
-function SearchBar() {
+function SearchBar({ look }) {
   return (
-    <div className="flex gap-1.5 px-3 pt-3">
+    <div className="flex items-center gap-1.5 px-3 pt-3">
       <div className="flex flex-1 items-center gap-1.5 rounded-xl bg-white px-2 py-2 text-[10px] text-neutral-400 shadow-sm">
         <Search size={12} color={RED} /> <span className="flex-1">Search flowers...</span> <Mic size={12} color={RED} />
       </div>
-      <div className="grid w-8 place-items-center rounded-xl" style={{ background: RED }}><SlidersHorizontal size={12} color="#fff" /></div>
+      <div className="grid shrink-0 place-items-center" style={{ width: look.px(30), height: look.px(30), borderRadius: look.radius(15), background: look.fill }}><SlidersHorizontal size={look.px(12)} color={look.ink} /></div>
     </div>
   )
 }
@@ -166,13 +170,14 @@ function Part({ s, page, config, collections }) {
       return <div className="px-4 pt-4"><div className="mb-1.5 text-[11px] font-bold">PERSONAL MESSAGE</div><div className="h-14 rounded-xl border border-black/5 bg-white p-2 text-[9px] text-neutral-400">Type your message here...</div></div>
     case 'grid': {
       const one = s.columns === 1
+      const add = drawButton(config.buttons.quickAdd)
       return (
         <div className={`grid gap-2 px-3 pt-3 ${one ? '' : 'grid-cols-2'}`}>
           {SAMPLES.map((n, i) => (
             <div key={n} className={`relative overflow-hidden rounded-xl ${one ? 'aspect-[4/3]' : 'aspect-[3/4]'}`}>
               <Flower className="h-full" size={34} />
               <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-b from-transparent from-40% to-black/70 p-2 text-white"><div className="text-[10px] font-bold">{n}</div><div className="text-[9px]">AED {149 + i * 20}</div></div>
-              <span className="absolute bottom-2 right-2 grid size-5 place-items-center rounded-full text-white" style={{ background: RED }}><Plus size={11} /></span>
+              <span className="absolute bottom-2 right-2 grid place-items-center" style={{ width: add.px(20), height: add.px(20), borderRadius: add.radius(10), background: add.fill, color: add.ink }}><Plus size={add.px(11)} /></span>
             </div>
           ))}
         </div>
@@ -401,5 +406,5 @@ function Titled({ title, look, seeAll, children }) {
   )
 }
 
-const Circle = ({ children }) => <span className="grid size-6 place-items-center rounded-full bg-white shadow-sm">{children}</span>
+const Circle = ({ look, children }) => <span className="grid place-items-center bg-white shadow-sm" style={{ width: look.px(24), height: look.px(24), borderRadius: look.radius(12) }}>{children}</span>
 const Empty = ({ children }) => <div className="col-span-2 w-full rounded-xl border border-dashed border-neutral-300 py-5 text-center text-[9px] text-neutral-400">{children}</div>
