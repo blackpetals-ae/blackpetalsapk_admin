@@ -4,7 +4,7 @@ The admin website of the Black Petals mobile app. Everything is in one menu, lis
 with where customers see it:
 
 - **App pages**: home, category, product, cart, and pages you create, as sections you drag into order.
-- **Menus & lists**: top of the home page, side menu, quick action cards, category tabs, occasions and seasons, collections per row, collection names, buttons.
+- **Menus & lists**: top of the home page, side menu, quick action cards, category tabs, order of the “All” tab, occasions and seasons, collections per row, collection names, buttons.
 - **Shop details**: app name and texts, add-ons (one or more collections), contact and legal links, pickup branches, update message.
 
 ## Where things are saved
@@ -42,7 +42,7 @@ Add the variables above under the Worker's **Settings → Variables and Secrets*
 type **Secret** for `SHOPIFY_CLIENT_SECRET` and `SUPABASE_SERVICE_ROLE_KEY`. Never put real keys in this repo.
 
 ## Keep in step with the app
-`src/shared/homeLayout.js`, `pages.js`, `buttons.js`, `homeTop.js`, `appControls.js` and `appConfig.js` describe what the mobile app
-reads (`lib/homeLayout.ts`, `lib/pages.ts`, `lib/buttons.ts`, `lib/appControls.ts` and `lib/appConfig.ts` in the
+`src/shared/homeLayout.js`, `pages.js`, `buttons.js`, `homeTop.js`, `allTab.js`, `appControls.js` and `appConfig.js` describe what the mobile app
+reads (`lib/homeLayout.ts`, `lib/pages.ts`, `lib/buttons.ts`, `lib/allTab.ts`, `lib/appControls.ts` and `lib/appConfig.ts` in the
 blackpetalsapk repo). When one changes, change the other too. The app skips section types it doesn't
 know, so customers on an older app version simply don't see a new one.

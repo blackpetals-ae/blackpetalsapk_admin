@@ -21,6 +21,7 @@ import { useDragSensors } from '../lib/drag'
 import { EMIRATES } from '../config/appContract'
 import { settingFor } from '../config/menu'
 import { isShown } from '../config/hiddenFeatures'
+import { ALL_TAB_SORTS, BALLOONS } from '../shared/allTab'
 import { APP_ICONS, GRADIENTS, addOnsFrom, controlProblems, uidc } from '../shared/appControls'
 
 const move = (list, i, d) => {
@@ -37,6 +38,7 @@ const EDITORS = {
   menu: SideMenu,
   shortcuts: Shortcuts,
   'category-tabs': CategoryTabs,
+  'all-tab': AllTabOrder,
   occasions: Occasions,
   columns: ColumnSettings,
   names: CollectionNames,
@@ -317,6 +319,33 @@ function CategoryTabs({ cfg, set }) {
     <Card title="Tabs, in order" hint="Ticked collections show in the app. Drag to change the order.">
       <CollectionPicker label="Category tabs" startOpen handles={cfg.collections.categoryTabs} onChange={(categoryTabs) => set('collections', { categoryTabs })} />
     </Card>
+  )
+}
+
+function AllTabOrder({ cfg, set }) {
+  const { allTab } = cfg.collections
+  const change = (patch) => set('collections', { allTab: { ...allTab, ...patch } })
+  return (
+    <>
+      <Card title="1. Show these collections first" hint="Products of the first collection come at the top, then the second, and so on. Drag to change the order. Leave it empty to skip this step.">
+        <CollectionPicker label="Collections shown first" handles={allTab.first} onChange={(first) => change({ first })} />
+      </Card>
+      <Card title="2. Then all other products">
+        <div className="max-w-[360px]">
+          <Field label="In this order">
+            <select className="input w-full" value={allTab.sort} onChange={(e) => change({ sort: e.target.value })}>
+              {ALL_TAB_SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </Field>
+        </div>
+      </Card>
+      <Card title="3. Balloons" hint="The Balloons collection, and every product with “balloon” in its name.">
+        <Toggle checked={allTab.balloonsLast} onChange={(balloonsLast) => change({ balloonsLast })} label="Keep balloons at the very end" />
+        {allTab.balloonsLast && allTab.first.includes(BALLOONS) && (
+          <p className="text-[12px] text-amber-800">You also chose Balloons to show first. They stay at the end until you switch this off.</p>
+        )}
+      </Card>
+    </>
   )
 }
 
