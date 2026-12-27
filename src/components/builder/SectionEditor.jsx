@@ -9,7 +9,7 @@ import { LinkInput, IconBtn, AddButton } from '../AppFields'
 import { ColumnChoice } from '../ColumnSettings'
 import { CollectionChecklist } from '../CollectionPicker'
 import { useDiscounts, uploadImage } from '../../lib/queries'
-import { SECTION_TYPES, STYLE_FIELDS, DEFAULT_STYLE, IMAGE_SIZES, OFFER_COLORS, makeSlide, makeOffer, makeCategory, scheduleLabel } from '../../shared/homeLayout'
+import { SECTION_TYPES, STYLE_FIELDS, DEFAULT_STYLE, IMAGE_SIZES, OFFER_COLORS, makeSlide, makeOffer, makeCategory, makeReview, scheduleLabel } from '../../shared/homeLayout'
 import { columnsOf } from '../../shared/columns'
 import { bestImageSize } from '../../shared/imageSizes'
 import { partOf } from '../../shared/pages'
@@ -177,6 +177,41 @@ function TilesEditor({ s, update, collections }) {
       </div>
       {s.layout === 'grid' && <ColumnChoice value={columnsOf(s.columns, 3)} onChange={(columns) => update({ columns })} />}
       <CardList s={s} update={update} collections={collections} />
+    </div>
+  )
+}
+
+function ReviewsEditor({ s, update }) {
+  const setItems = (fn) => update({ items: fn(s.items) })
+  const setItem = (id, patch) => setItems((l) => l.map((x) => (x.id === id ? { ...x, ...patch } : x)))
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label="Section title"><input className="input" maxLength={40} value={s.title} onChange={(e) => update({ title: e.target.value })} /></Field>
+      <Field label="Your shop's Google Maps link (optional)">
+        <input className="input" value={s.url} onChange={(e) => update({ url: e.target.value.trim() })} placeholder="https://share.google/…" />
+      </Field>
+      <p className="text-[12px] text-neutral-500">
+        With a link, customers get a button to see all your reviews on Google Maps. Copy each review below exactly as the customer wrote it.
+      </p>
+      {s.items.map((x, i) => (
+        <ItemCard
+          key={x.id}
+          index={i}
+          count={s.items.length}
+          title={x.author || `Review ${i + 1}`}
+          onMove={(d) => setItems((l) => move(l, i, d))}
+          onRemove={() => setItems((l) => l.filter((y) => y.id !== x.id))}
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Customer's name"><input className="input" maxLength={60} value={x.author} onChange={(e) => setItem(x.id, { author: e.target.value })} /></Field>
+            <Group label="Stars"><Choices value={x.rating} onChange={(rating) => setItem(x.id, { rating })} options={[[5, '5 stars'], [4, '4 stars']]} /></Group>
+            <div className="sm:col-span-2">
+              <Field label="Review"><textarea className="input min-h-[90px]" maxLength={1000} value={x.text} onChange={(e) => setItem(x.id, { text: e.target.value })} /></Field>
+            </div>
+          </div>
+        </ItemCard>
+      ))}
+      <AddButton onClick={() => setItems((l) => [...l, makeReview()])}>Add review</AddButton>
     </div>
   )
 }
@@ -371,6 +406,7 @@ const EDITORS = {
   categories: CategoriesEditor,
   offers: OffersEditor,
   products: ProductsEditor,
+  reviews: ReviewsEditor,
 }
 
 // ---------------------------------------------------------------- small building blocks
