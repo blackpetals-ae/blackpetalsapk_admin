@@ -1,5 +1,5 @@
 // The Collections per row section: how many collections the app's collection screens show side by side.
-import { COLLECTION_SCREENS, COLUMN_CHOICES, PRODUCT_BUTTONS_UNTIL, PRODUCT_CHOICES, PRODUCT_NAME_BELOW_FROM, columnsOf } from '../shared/columns'
+import { COLLECTION_SCREENS, COLUMN_CHOICES, PRODUCT_BUTTONS_UNTIL, PRODUCT_CHOICES, columnsOf } from '../shared/columns'
 import CollectionGrid from './CollectionGrid'
 
 const PICTURE = 240
@@ -51,7 +51,7 @@ export function ProductColumnChoice({ value, onChange }) {
     <PerRow label="Products per row" choices={PRODUCT_CHOICES} value={value} onChange={onChange}>
       {value > PRODUCT_BUTTONS_UNTIL
         ? 'Pictures and names get very small on a phone. The heart and + buttons are hidden, so customers tap a product to open it.'
-        : value >= PRODUCT_NAME_BELOW_FROM && 'The name and price show under the picture.'}
+        : 'Pictures show whole, with the name and price under them.'}
     </PerRow>
   )
 }
