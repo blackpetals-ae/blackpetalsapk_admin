@@ -98,7 +98,8 @@ export const DEFAULT_CONTROLS = {
   // Product page and cart extras.
   product: {
     addOnsEnabled: true,
-    addOnsCollection: 'balloons',
+    addOnsCollections: ['balloons'], // in the order customers see them
+    addOnsCollection: 'balloons', // always the first of them: app versions that only know one read this
     addOnsTitle: 'ADD-ONS',
     cartAddOnsTitle: 'Complete Your Bouquet',
     showRating: true,
@@ -136,8 +137,15 @@ export function withControlDefaults(saved = {}) {
     if (Array.isArray(d)) out[k] = Array.isArray(v) ? v : structuredClone(d)
     else out[k] = { ...structuredClone(d), ...(v && typeof v === 'object' ? v : {}) }
   }
+  // Settings saved before several collections could be chosen only have the one.
+  const { addOnsCollections, addOnsCollection } = saved.product ?? {}
+  if (!Array.isArray(addOnsCollections) && addOnsCollection) out.product.addOnsCollections = [addOnsCollection]
+  out.product = { ...out.product, ...addOnsFrom(out.product.addOnsCollections) }
   return out
 }
+
+// The add-ons fields for a list of chosen collections.
+export const addOnsFrom = (handles) => ({ addOnsCollections: handles, addOnsCollection: handles[0] ?? '' })
 
 const VERSION = /^\d+\.\d+\.\d+$/
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -152,7 +160,7 @@ export function controlProblems(c) {
   if (!c.brand.appName.trim()) out.push('App name cannot be empty')
   if (c.menu.some((m) => m.enabled && !m.label.trim())) out.push('Every menu item needs a label')
   if (c.quickActions.some((q) => q.enabled && !q.label.trim())) out.push('Every quick action needs a label')
-  if (c.product.addOnsEnabled && !c.product.addOnsCollection) out.push('Choose the add-ons collection')
+  if (c.product.addOnsEnabled && !c.product.addOnsCollections.length) out.push('Choose at least one add-ons collection, or switch add-ons off')
   if (!(c.product.messageMaxLength >= 20 && c.product.messageMaxLength <= 1000)) out.push('Card message length must be 20 to 1000 characters')
   if (c.updates.minVersion && !VERSION.test(c.updates.minVersion)) out.push('Minimum version must look like 1.2.0')
   for (const k of ['privacyUrl', 'termsUrl']) if (c.support[k] && !/^https:\/\//.test(c.support[k])) out.push('Links must start with https://')
