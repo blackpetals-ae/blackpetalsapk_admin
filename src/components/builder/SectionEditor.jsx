@@ -6,9 +6,11 @@ import toast from 'react-hot-toast'
 import Toggle from '../Toggle'
 import { Field } from '../Field'
 import { LinkInput, IconBtn, AddButton } from '../AppFields'
+import { ColumnChoice } from '../ColumnSettings'
 import { CollectionChecklist } from '../CollectionPicker'
 import { useDiscounts, uploadImage } from '../../lib/queries'
 import { SECTION_TYPES, STYLE_FIELDS, DEFAULT_STYLE, IMAGE_SIZES, OFFER_COLORS, makeSlide, makeOffer, makeCategory, scheduleLabel } from '../../shared/homeLayout'
+import { columnsOf } from '../../shared/columns'
 import { partOf } from '../../shared/pages'
 import { iconFor } from './icons'
 
@@ -170,8 +172,9 @@ function TilesEditor({ s, update, collections }) {
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Section title (optional)"><input className="input" maxLength={30} value={s.title} onChange={(e) => update({ title: e.target.value })} /></Field>
-        <Group label="Layout"><Choices value={s.layout} onChange={(layout) => update({ layout })} options={[['row', 'Row to swipe'], ['grid', 'Grid of three']]} /></Group>
+        <Group label="Layout"><Choices value={s.layout} onChange={(layout) => update({ layout })} options={[['row', 'Row to swipe'], ['grid', 'Grid']]} /></Group>
       </div>
+      {s.layout === 'grid' && <ColumnChoice value={columnsOf(s.columns, 3)} onChange={(columns) => update({ columns })} />}
       <CardList s={s} update={update} collections={collections} />
     </div>
   )
@@ -239,6 +242,7 @@ function CategoriesEditor({ s, update, collections }) {
   return (
     <div className="flex flex-col gap-3">
       <Field label="Section title"><input className="input" maxLength={30} value={s.title} onChange={(e) => update({ title: e.target.value })} /></Field>
+      <ColumnChoice value={columnsOf(s.columns, 2)} onChange={(columns) => update({ columns })} />
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-panel p-1 text-[12px]">
         {[['auto', 'Automatic', 'All Shopify collections, as today'], ['custom', 'Hand-picked', 'Choose which, in your order, with your own images']].map(([v, l, h]) => (
           <button key={v} onClick={() => update({ source: v })} className={`rounded-lg px-3 py-2 text-left ${s.source === v ? 'bg-white shadow-sm' : 'text-neutral-500'}`}>

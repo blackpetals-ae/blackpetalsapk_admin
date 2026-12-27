@@ -95,6 +95,7 @@ export const DEFAULT_CONTROLS = {
       'graduation-collection': 'Graduation',
       'miss-you-collection': 'Miss You',
     },
+    columns: { all: 2, occasions: 2, seasonal: 2 }, // collections in a row on each collection screen, 2 to 6
   },
 
   // Product page and cart extras.

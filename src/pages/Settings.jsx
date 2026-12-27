@@ -11,6 +11,7 @@ import Toggle from '../components/Toggle'
 import { Field } from '../components/Field'
 import { AppPages, LinkInput, IconBtn, AddButton } from '../components/AppFields'
 import ButtonSettings from '../components/ButtonSettings'
+import ColumnSettings from '../components/ColumnSettings'
 import CollectionPicker from '../components/CollectionPicker'
 import UnsavedBar from '../components/UnsavedBar'
 import { useSaveAppSettings, useCollections } from '../lib/queries'
@@ -35,6 +36,7 @@ const EDITORS = {
   shortcuts: Shortcuts,
   'category-tabs': CategoryTabs,
   occasions: Occasions,
+  columns: ColumnSettings,
   names: CollectionNames,
   buttons: ButtonSettings,
   texts: Texts,

@@ -4,7 +4,7 @@ The admin website of the Black Petals mobile app. Everything is in one menu, lis
 with where customers see it:
 
 - **App pages**: home, category, product, cart, and pages you create, as sections you drag into order.
-- **Menus & lists**: side menu, quick action cards, category tabs, occasions and seasons, collection names, buttons.
+- **Menus & lists**: side menu, quick action cards, category tabs, occasions and seasons, collections per row, collection names, buttons.
 - **Shop details**: app name and texts, add-ons (one or more collections), contact and legal links, pickup branches, update message.
 
 ## Where things are saved

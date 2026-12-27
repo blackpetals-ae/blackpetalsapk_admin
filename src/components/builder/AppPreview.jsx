@@ -12,6 +12,8 @@ import {
 import { DEFAULT_STYLE, IMAGE_SIZES, isLive, timeLeft } from '../../shared/homeLayout'
 import { partOf } from '../../shared/pages'
 import { drawButton } from '../../shared/buttons'
+import { columnsOf } from '../../shared/columns'
+import CollectionGrid from '../CollectionGrid'
 
 const RED = '#d60407'
 
@@ -20,6 +22,8 @@ const ICON = { 'auto-awesome': Sparkles, 'local-shipping': Truck, percent: Perce
 
 const TITLE_PX = { s: 11, m: 13, l: 17 }
 const RADIUS = { square: 0, rounded: 12, round: 22 }
+const APP_RADIUS = { square: 0, rounded: 16, round: 28 } // the app's own, for grids drawn to scale
+const SCREEN = 276 // the phone's width without its frame
 const styleOf = (s) => ({ ...DEFAULT_STYLE, ...s.style })
 const cover = (image) => (image ? { backgroundImage: `url("${image}")` } : undefined)
 
@@ -237,23 +241,18 @@ function Section({ s, collections, quickActions }) {
     )
   }
   if (s.type === 'categories') {
+    const columns = columnsOf(s.columns, 2)
     const items =
       s.source === 'custom'
         ? s.items.map((c) => ({ key: c.id, name: c.name, sub: c.subtitle, image: c.image || collections.find((x) => x.handle === c.link?.value)?.image }))
-        : collections.slice(0, 4).map((c) => ({ key: c.handle, name: c.title, sub: c.count != null ? `${c.count} Items` : '', image: c.image }))
+        : collections.slice(0, columns * 2).map((c) => ({ key: c.handle, name: c.title, sub: c.count != null ? `${c.count} Items` : '', image: c.image }))
     return (
       <Titled title={s.title || 'Shop by Category'} look={look} seeAll>
-        <div className="grid grid-cols-2 gap-2 px-3">
-          {items.length === 0 && <Empty>No categories yet</Empty>}
-          {items.map((c) => (
-            <div key={c.key} className="relative aspect-[4/5] overflow-hidden bg-neutral-300 bg-cover bg-center" style={{ ...cover(c.image), borderRadius: radius }}>
-              <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-b from-transparent to-black/80 p-2 text-white">
-                <div className="truncate text-[12px] font-bold">{c.name}</div>
-                {c.sub && <div className="truncate text-[7px] font-bold uppercase tracking-wider opacity-70">{c.sub}</div>}
-              </div>
-            </div>
-          ))}
-        </div>
+        {items.length ? (
+          <CollectionGrid items={items} columns={columns} width={SCREEN} radius={APP_RADIUS[look.shape]} textColor={look.textColor || undefined} />
+        ) : (
+          <div className="px-3"><Empty>No categories yet</Empty></div>
+        )}
       </Titled>
     )
   }
@@ -323,16 +322,21 @@ function Section({ s, collections, quickActions }) {
   }
   if (s.type === 'countdown') return <Countdown s={s} look={look} />
   if (s.type === 'tiles') {
-    const tiles = s.items.map((c) => {
-      const image = c.image || collections.find((x) => x.handle === c.link?.value)?.image
-      return (
-        <div key={c.id} className={s.layout === 'grid' ? '' : 'w-[62px] shrink-0'}>
-          <div className="aspect-square bg-neutral-300 bg-cover bg-center" style={{ ...cover(image), borderRadius: look.shape === 'round' ? '50%' : radius }} />
-          <div className="mt-1 truncate text-center text-[8px] font-semibold" style={{ color: look.textColor || '#1c0d15' }}>{c.name}</div>
-        </div>
-      )
-    })
-    const list = tiles.length ? <div className={s.layout === 'grid' ? 'grid grid-cols-3 gap-2 px-3' : 'no-scrollbar flex gap-2 overflow-x-auto px-3'}>{tiles}</div> : <div className="px-3"><Empty>Add a tile</Empty></div>
+    const tiles = s.items.map((c) => ({ key: c.id, name: c.name, image: c.image || collections.find((x) => x.handle === c.link?.value)?.image }))
+    const list = !tiles.length ? (
+      <div className="px-3"><Empty>Add a tile</Empty></div>
+    ) : s.layout === 'grid' ? (
+      <CollectionGrid items={tiles} columns={columnsOf(s.columns, 3)} width={SCREEN} shape="tile" radius={APP_RADIUS[look.shape]} circle={look.shape === 'round'} textColor={look.textColor || undefined} />
+    ) : (
+      <div className="no-scrollbar flex gap-2 overflow-x-auto px-3">
+        {tiles.map((c) => (
+          <div key={c.key} className="w-[62px] shrink-0">
+            <div className="aspect-square bg-neutral-300 bg-cover bg-center" style={{ ...cover(c.image), borderRadius: look.shape === 'round' ? '50%' : radius }} />
+            <div className="mt-1 truncate text-center text-[8px] font-semibold" style={{ color: look.textColor || '#1c0d15' }}>{c.name}</div>
+          </div>
+        ))}
+      </div>
+    )
     return s.title ? <Titled title={s.title} look={look}>{list}</Titled> : <div className="pt-4">{list}</div>
   }
   if (s.type === 'spacer') return <div className="flex items-center px-3" style={{ height: s.height * 0.75 }}>{s.line && <span className="h-px w-full bg-black/10" />}</div>
