@@ -13,7 +13,6 @@ import { DEFAULT_STYLE, IMAGE_SIZES, isLive, timeLeft } from '../../shared/homeL
 import { partOf } from '../../shared/pages'
 import { drawButton } from '../../shared/buttons'
 import { columnsOf } from '../../shared/columns'
-import { useReviews } from '../../lib/queries'
 import CollectionGrid from '../CollectionGrid'
 
 const RED = '#d60407'
@@ -345,33 +344,25 @@ function Section({ s, collections, quickActions }) {
   return null
 }
 
-// Real reviews once the admin has asked for them in the editor; until then, empty cards.
 function Reviews({ s, look }) {
-  const { data } = useReviews(s.placeId)
   const gray = look.textColor || '#5e5e5e'
-  const stars = (n) => <span className="flex gap-px">{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={9} fill={i <= n ? '#f5a623' : '#e5e5e5'} strokeWidth={0} />)}</span>
-  const cards = data?.reviews ?? [{ id: 1 }, { id: 2 }]
   return (
-    <Titled title={s.title || 'Google reviews'} look={look}>
-      {!s.placeId ? (
-        <div className="px-3"><Empty>Choose your shop on Google Maps</Empty></div>
-      ) : !cards.length ? (
-        <div className="px-3"><Empty>No 4 or 5 star reviews to show, so it’s hidden</Empty></div>
+    <Titled title={s.title} look={look}>
+      {!s.items.length ? (
+        <div className="px-3"><Empty>Add reviews from Google Maps</Empty></div>
       ) : (
         <>
-          <div className="mb-2 flex items-center gap-1 px-3 text-[9px]" style={{ color: gray }}>
-            {data ? <><b style={{ color: look.textColor || '#1c0d15' }}>{data.rating.toFixed(1)}</b> {stars(Math.round(data.rating))} {data.count} reviews ·</> : null} <span translate="no">Google Maps</span>
-          </div>
           <div className="no-scrollbar flex gap-2 overflow-x-auto px-3">
-            {cards.map((r) => (
-              <div key={r.id} className="flex h-[112px] w-[180px] shrink-0 flex-col gap-1.5 bg-white p-2.5 text-[#1c0d15] shadow-sm" style={{ borderRadius: RADIUS[look.shape] }}>
-                <div className="flex justify-between text-[8px] text-neutral-500">{stars(r.rating ?? 5)}{r.when}</div>
-                {r.author ? <p className="line-clamp-4 flex-1 text-[9px] leading-snug">{r.text}</p> : <div className="flex flex-1 flex-col gap-1.5 pt-1"><span className="h-1.5 rounded bg-neutral-200" /><span className="h-1.5 rounded bg-neutral-200" /><span className="h-1.5 w-2/3 rounded bg-neutral-200" /></div>}
-                <div className="flex items-center gap-1.5 text-[9px] font-semibold"><span className="size-4 shrink-0 rounded-full bg-neutral-200 bg-cover" style={cover(r.photo)} /><span className="truncate">{r.author || 'Customer name'}</span></div>
+            {s.items.map((r) => (
+              <div key={r.id} className="flex min-h-[104px] w-[180px] shrink-0 flex-col gap-1.5 bg-white p-2.5 text-[#1c0d15] shadow-sm" style={{ borderRadius: RADIUS[look.shape] }}>
+                <span className="flex gap-px">{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={9} fill={i <= r.rating ? '#f5a623' : '#e5e5e5'} strokeWidth={0} />)}</span>
+                <p dir="auto" className="line-clamp-5 flex-1 text-[9px] leading-snug">{r.text || 'Review text'}</p>
+                <span dir="auto" className="truncate text-[9px] font-semibold">{r.author || 'Customer’s name'}</span>
               </div>
             ))}
           </div>
-          <p className="px-3 pt-1.5 text-[8px] leading-snug" style={{ color: gray }}>Only 4 and 5 star reviews, most relevant first. Google doesn’t verify reviews.</p>
+          <p className="px-3 pt-1.5 text-[8px]" style={{ color: gray }}>Selected 4 and 5 star reviews from Google Maps.</p>
+          {s.url && <p className="px-3 pt-0.5 text-[9px] font-bold" style={{ color: look.textColor || RED }}>See all reviews on Google Maps</p>}
         </>
       )}
     </Titled>

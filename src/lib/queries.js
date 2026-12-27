@@ -34,12 +34,6 @@ export const loadVersion = (id) => api(`layout?version=${encodeURIComponent(id)}
 export const useCollections = () =>
   useQuery({ queryKey: ['collections'], staleTime: 300_000, queryFn: withDemo(() => api('collections'), () => ({ collections: mock.collections })) })
 
-// Google reviews. Google charges for each look, so both wait until the admin asks.
-export const findShops = (q) => api(`places?q=${encodeURIComponent(q)}`)
-
-export const useReviews = (placeId) =>
-  useQuery({ queryKey: ['reviews', placeId], enabled: false, retry: false, staleTime: Infinity, queryFn: () => api(`reviews?place=${encodeURIComponent(placeId)}`) })
-
 // Mutations: show a toast, refresh the affected lists. In demo mode explain why nothing saved.
 // `apply` puts what was sent in the cache, so pages show it before the refresh is back.
 // `onSaved` runs even when the page that started the save is no longer open.

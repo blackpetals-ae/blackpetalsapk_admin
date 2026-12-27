@@ -63,6 +63,9 @@ export const IMAGE_SIZES = [
   ['tall', 'Tall', 4 / 5],
 ]
 
+// Only good reviews can be added; the app says that they were selected.
+export const makeReview = () => ({ id: uid('review'), author: '', rating: 5, text: '' })
+
 export const SECTION_TYPES = {
   announcement: {
     label: 'Announcement bar',
@@ -117,8 +120,8 @@ export const SECTION_TYPES = {
   },
   reviews: {
     label: 'Google reviews',
-    hint: 'The 4 and 5 star reviews of one of your shops on Google Maps.',
-    make: () => ({ id: uid('reviews'), type: 'reviews', enabled: true, title: 'What our customers say', placeId: '', placeName: '' }),
+    hint: 'Good reviews you copy from Google Maps, with a button to see them all there.',
+    make: () => ({ id: uid('reviews'), type: 'reviews', enabled: true, title: 'What our customers say', url: '', items: [] }),
   },
   spacer: {
     label: 'Space or line',
@@ -247,7 +250,11 @@ export function homeProblems(home, pageIds) {
     if (s.type === 'video' && s.enabled && !/^https:\/\/\S+$/i.test(s.url)) out.push('Video: paste a link that starts with https://')
     if (s.type === 'countdown' && s.enabled && !s.endsAt) out.push(`${name}: choose when it ends`)
     if (s.type === 'tiles' && s.enabled && !s.items.length) out.push(`${name}: add at least one tile`)
-    if (s.type === 'reviews' && s.enabled && !s.placeId) out.push(`${name}: choose your shop on Google Maps`)
+    if (s.type === 'reviews' && s.enabled) {
+      if (!s.items.length) out.push(`${name}: add at least one review`)
+      if (s.items.some((x) => !x.author.trim() || !x.text.trim())) out.push(`${name}: every review needs the customer's name and the review text`)
+      if (s.url && !/^https:\/\/\S+$/i.test(s.url)) out.push(`${name}: the Google Maps link must start with https://`)
+    }
     if (pageIds && s.enabled) {
       const links = [s, ...(s.slides || []), ...(s.items || [])].map((x) => x.link)
       if (links.some((l) => l?.type === 'page' && !pageIds.includes(l.value))) out.push(`${name}: a link opens a page that doesn't exist. Choose another`)

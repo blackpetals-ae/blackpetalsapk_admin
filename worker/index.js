@@ -7,11 +7,9 @@ import layout from '../api/layout.js'
 import collections from '../api/collections.js'
 import upload from '../api/upload.js'
 import discounts from '../api/discounts.js'
-import places from '../api/places.js'
-import reviews from '../api/reviews.js'
 import publicSettings from '../api/public.js'
 
-const ROUTES = { me, config, layout, collections, upload, discounts, places, reviews, public: publicSettings }
+const ROUTES = { me, config, layout, collections, upload, discounts, public: publicSettings }
 
 const json = (data, status) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
