@@ -376,6 +376,7 @@ function Section({ s, collections, quickActions }) {
     return s.title ? <Titled title={s.title} look={look}>{player}</Titled> : <div className="pt-4">{player}</div>
   }
   if (s.type === 'countdown') return <Countdown s={s} look={look} />
+  if (s.type === 'reviews') return <Reviews s={s} look={look} />
   if (s.type === 'tiles') {
     const tiles = s.items.map((c) => ({ key: c.id, name: c.name, image: c.image || collections.find((x) => x.handle === c.link?.value)?.image }))
     const list = !tiles.length ? (
@@ -396,6 +397,31 @@ function Section({ s, collections, quickActions }) {
   }
   if (s.type === 'spacer') return <div className="flex items-center px-3" style={{ height: s.height * 0.75 }}>{s.line && <span className="h-px w-full bg-black/10" />}</div>
   return null
+}
+
+function Reviews({ s, look }) {
+  const gray = look.textColor || '#5e5e5e'
+  return (
+    <Titled title={s.title} look={look}>
+      {!s.items.length ? (
+        <div className="px-3"><Empty>Add reviews from Google Maps</Empty></div>
+      ) : (
+        <>
+          <div className="no-scrollbar flex gap-2 overflow-x-auto px-3">
+            {s.items.map((r) => (
+              <div key={r.id} className="flex min-h-[104px] w-[180px] shrink-0 flex-col gap-1.5 bg-white p-2.5 text-[#1c0d15] shadow-sm" style={{ borderRadius: RADIUS[look.shape] }}>
+                <span className="flex gap-px">{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={9} fill={i <= r.rating ? '#f5a623' : '#e5e5e5'} strokeWidth={0} />)}</span>
+                <p dir="auto" className="line-clamp-5 flex-1 text-[9px] leading-snug">{r.text || 'Review text'}</p>
+                <span dir="auto" className="truncate text-[9px] font-semibold">{r.author || 'Customer’s name'}</span>
+              </div>
+            ))}
+          </div>
+          <p className="px-3 pt-1.5 text-[8px]" style={{ color: gray }}>Selected 4 and 5 star reviews from Google Maps.</p>
+          {s.url && <p className="px-3 pt-0.5 text-[9px] font-bold" style={{ color: look.textColor || RED }}>See all reviews on Google Maps</p>}
+        </>
+      )}
+    </Titled>
+  )
 }
 
 function Countdown({ s, look }) {
