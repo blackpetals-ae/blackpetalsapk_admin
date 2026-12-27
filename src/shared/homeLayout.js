@@ -82,7 +82,7 @@ export const SECTION_TYPES = {
   categories: {
     label: 'Categories',
     hint: 'A grid of collections. Automatic from Shopify, or hand-picked.',
-    make: () => ({ id: uid('cats'), type: 'categories', enabled: true, title: 'Shop by Category', source: 'auto', items: [] }),
+    make: () => ({ id: uid('cats'), type: 'categories', enabled: true, title: 'Shop by Category', source: 'auto', columns: 2, items: [] }),
   },
   offers: {
     label: 'Offers & promotions',
@@ -112,7 +112,7 @@ export const SECTION_TYPES = {
   tiles: {
     label: 'Collection tiles',
     hint: 'Small pictures with a name below, in a row or a grid.',
-    make: () => ({ id: uid('tiles'), type: 'tiles', enabled: true, title: 'Shop by flower', layout: 'row', items: [] }),
+    make: () => ({ id: uid('tiles'), type: 'tiles', enabled: true, title: 'Shop by flower', layout: 'row', columns: 3, items: [] }),
   },
   spacer: {
     label: 'Space or line',
