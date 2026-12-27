@@ -10,6 +10,7 @@ import PageHeader from '../components/PageHeader'
 import Toggle from '../components/Toggle'
 import { Field } from '../components/Field'
 import { AppPages, LinkInput, IconBtn, AddButton } from '../components/AppFields'
+import ButtonSettings from '../components/ButtonSettings'
 import CollectionPicker from '../components/CollectionPicker'
 import UnsavedBar from '../components/UnsavedBar'
 import { useSaveAppSettings, useCollections } from '../lib/queries'
@@ -35,6 +36,7 @@ const EDITORS = {
   'category-tabs': CategoryTabs,
   occasions: Occasions,
   names: CollectionNames,
+  buttons: ButtonSettings,
   texts: Texts,
   product: ProductExtras,
   support: Support,

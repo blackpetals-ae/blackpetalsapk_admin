@@ -2,6 +2,8 @@
 // Defaults are exactly what the app did before, so nothing changes until an admin edits it.
 // Must match the app's lib/appConfig.ts (which validates every field before using it).
 
+import { buttonProblems, withButtonDefaults } from './buttons.js'
+
 // Icons the app can show (Material Icons names). `label` is what the admin sees.
 export const APP_ICONS = [
   ['home', 'Home'], ['celebration', 'Celebration'], ['ac-unit', 'Snowflake'], ['category', 'Categories'],
@@ -124,6 +126,9 @@ export const DEFAULT_CONTROLS = {
     iosUrl: '',
     androidUrl: '',
   },
+
+  // Size, colour and shape of the app's main buttons.
+  buttons: withButtonDefaults(),
 }
 
 export const uidc = (p = 'i') => `${p}-${Math.random().toString(36).slice(2, 8)}`
@@ -136,6 +141,7 @@ export function withControlDefaults(saved = {}) {
     if (Array.isArray(d)) out[k] = Array.isArray(v) ? v : structuredClone(d)
     else out[k] = { ...structuredClone(d), ...(v && typeof v === 'object' ? v : {}) }
   }
+  out.buttons = withButtonDefaults(out.buttons)
   return out
 }
 
@@ -157,5 +163,6 @@ export function controlProblems(c) {
   if (c.updates.minVersion && !VERSION.test(c.updates.minVersion)) out.push('Minimum version must look like 1.2.0')
   for (const k of ['privacyUrl', 'termsUrl']) if (c.support[k] && !/^https:\/\//.test(c.support[k])) out.push('Links must start with https://')
   for (const g of [...c.collections.occasionGroups, ...c.collections.seasonalGroups]) if (!g.title.trim()) out.push('Every collection group needs a title')
+  out.push(...buttonProblems(c.buttons))
   return [...new Set(out)]
 }
