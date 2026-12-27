@@ -7,7 +7,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities'
 import {
   Search, Mic, SlidersHorizontal, Menu, Bell, ShoppingCart, MapPin, Sparkles, Truck, Percent, CalendarDays, Snowflake, Tag,
-  Flower2, ChevronLeft, Heart, Share2, Play, Plus, Trash2, Ticket, Star, ShoppingBag, ArrowRight, Ellipsis,
+  Flower2, ChevronLeft, Heart, Share2, Phone, Play, Plus, Trash2, Ticket, Star, ShoppingBag, ArrowRight, Ellipsis,
 } from 'lucide-react'
 import { DEFAULT_STYLE, IMAGE_SIZES, isLive, timeLeft } from '../../shared/homeLayout'
 import { partOf } from '../../shared/pages'
@@ -35,13 +35,12 @@ export default function AppPreview({ page, customPage, sections: all, config, co
   const onDragEnd = ({ active, over }) => {
     if (over && active.id !== over.id) onMove(all.findIndex((s) => s.id === active.id), all.findIndex((s) => s.id === over.id))
   }
-  const { brand } = config
   const buy = drawButton(config.buttons.buy)
   const checkout = drawButton(config.buttons.checkout)
   const buyShape = { borderRadius: buy.radius(17), padding: `${buy.px(8)}px 0`, fontSize: buy.px(10) }
   return (
     <div data-testid="app-preview" className="mx-auto w-[290px] shrink-0 overflow-hidden rounded-[36px] border-[7px] border-ink bg-[#fafafa] shadow-xl">
-      {page === 'home' && <HomeHeader brand={brand} look={drawButton(config.buttons.header)} />}
+      {page === 'home' && <HomeHeader config={config} />}
       {page !== 'home' && page !== 'product' && (
         <div className="flex items-center justify-between border-b border-black/5 bg-white px-3 pb-2.5 pt-4">
           <ChevronLeft size={16} />
@@ -51,7 +50,7 @@ export default function AppPreview({ page, customPage, sections: all, config, co
       )}
 
       <div className="no-scrollbar h-[540px] overflow-y-auto pb-6">
-        {page === 'home' && <SearchBar look={drawButton(config.buttons.homeFilter)} />}
+        {page === 'home' && <SearchBar look={drawButton(config.buttons.homeFilter)} height={config.homeTop.searchHeight} />}
         {sections.length === 0 && <p className="px-4 py-16 text-center text-[11px] text-neutral-400">{all.length ? 'Every section is hidden.' : 'This page is empty.'}</p>}
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
@@ -99,28 +98,31 @@ function Block({ s, locked, selected, onSelect, children }) {
   )
 }
 
-function HomeHeader({ brand, look }) {
+export function HomeHeader({ config }) {
+  const { brand, homeTop, support } = config
+  const look = drawButton(config.buttons.header)
   return (
     <div className="flex items-center justify-between border-b border-[#d60407]/10 bg-[#fff5f7] px-3 pb-2 pt-4">
       <div className="flex items-center gap-2">
         <Circle look={look}><Menu size={look.px(13)} color={look.fill} /></Circle>
         <div>
-          <div className="text-[14px] font-extrabold leading-none" style={{ color: RED }}>{brand.appName}</div>
+          <div className="text-[14px] font-extrabold leading-none" style={{ color: homeTop.titleColor || RED }}>{brand.appName}</div>
           <div className="mt-0.5 flex items-center gap-0.5 text-[7px] font-bold uppercase tracking-wider text-neutral-500"><MapPin size={7} />{brand.headerLocation}</div>
         </div>
       </div>
       <div className="flex gap-1">
         <Circle look={look}><Bell size={look.px(12)} color={look.fill} /></Circle>
         <Circle look={look}><ShoppingCart size={look.px(12)} color={look.fill} /></Circle>
+        {/\d/.test(support.phone) && <Circle look={look}><Phone size={look.px(12)} color={look.fill} /></Circle>}
       </div>
     </div>
   )
 }
 
-function SearchBar({ look }) {
+export function SearchBar({ look, height }) {
   return (
     <div className="flex items-center gap-1.5 px-3 pt-3">
-      <div className="flex flex-1 items-center gap-1.5 rounded-xl bg-white px-2 py-2 text-[10px] text-neutral-400 shadow-sm">
+      <div className="flex flex-1 items-center gap-1.5 rounded-full bg-white px-3 text-[10px] text-neutral-400 shadow-sm" style={{ height: (height * SCREEN) / 375 }}>
         <Search size={12} color={RED} /> <span className="flex-1">Search flowers...</span> <Mic size={12} color={RED} />
       </div>
       <div className="grid shrink-0 place-items-center" style={{ width: look.px(30), height: look.px(30), borderRadius: look.radius(15), background: look.fill }}><SlidersHorizontal size={look.px(12)} color={look.ink} /></div>
@@ -164,8 +166,8 @@ function Part({ s, page, config, collections }) {
             </div>
           )}
           <div className="flex gap-2 overflow-hidden px-4">
-            {['Heart Balloon', 'Birthday Balloon', 'Gold Balloon'].map((n) => (
-              <div key={n} className="w-[76px] shrink-0 rounded-xl bg-white p-1.5 shadow-sm"><Flower className="h-12 rounded-lg" size={16} /><div className="mt-1 truncate text-[8px] font-semibold">{n}</div><div className="text-[8px] font-bold" style={{ color: RED }}>+AED 25</div></div>
+            {['Heart Balloon', 'Birthday Balloon', 'Gold Balloon', 'Star Balloon'].map((n) => (
+              <div key={n} className="min-w-0 flex-1 rounded-xl bg-white p-1 shadow-sm"><Flower className="h-12 rounded-lg" size={16} /><div className="mt-1 truncate text-[8px] font-semibold">{n}</div><div className="text-[8px] font-bold" style={{ color: RED }}>AED 25</div></div>
             ))}
           </div>
         </div>

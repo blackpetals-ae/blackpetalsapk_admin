@@ -1,5 +1,5 @@
 // The Buttons section: size, colour and shape of the app's main buttons, each with a picture at phone size.
-import { ArrowRight, Bell, CirclePlus, Heart, Languages, Menu, Mic, Plus, Search, Share2, ShoppingBag, ShoppingCart, SlidersHorizontal, ArrowLeft, RotateCcw } from 'lucide-react'
+import { ArrowRight, Bell, CirclePlus, Heart, Menu, Mic, Phone, Plus, Search, Share2, ShoppingBag, ShoppingCart, SlidersHorizontal, ArrowLeft, RotateCcw } from 'lucide-react'
 import Toggle from './Toggle'
 import { APP_RED, BUTTONS, BUTTON_MIN, SHAPES, drawButton, isStandard, standardButton, tooLightOnWhite } from '../shared/buttons'
 
@@ -14,7 +14,6 @@ export default function ButtonSettings({ cfg, set }) {
 function ButtonCard({ def, button, onChange }) {
   const patch = (p) => onChange({ ...button, ...p })
   const Picture = PICTURES[def.key]
-  const custom = button.color && !COLOURS.some(([c]) => c === button.color)
   return (
     <section aria-label={def.label} className="card grid min-w-0 gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="flex min-w-0 flex-col gap-4">
@@ -46,19 +45,7 @@ function ButtonCard({ def, button, onChange }) {
             </div>
           </div>
           {def.colorName && (
-            <div role="group" aria-label={def.colorName} className="flex flex-col gap-1.5 text-[12px] text-neutral-500">
-              {def.colorName}
-              <div className="flex flex-wrap items-center gap-1.5 py-1">
-                {COLOURS.map(([value, name, shown = value]) => (
-                  <button key={name} type="button" title={name} aria-label={name} aria-pressed={button.color === value} onClick={() => patch({ color: value })} className={`size-7 rounded-full border-2 border-white ${button.color === value ? 'ring-2 ring-ink' : 'shadow-sm'}`} style={{ background: shown }} />
-                ))}
-                <label title="Any other colour" className={`relative flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-black/10 bg-white pl-1 pr-2.5 text-[12px] text-neutral-600 focus-within:ring-2 focus-within:ring-ink ${custom ? 'ring-2 ring-ink' : ''}`}>
-                  <span className="size-5 rounded-full border border-black/10" style={{ background: custom ? button.color : 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }} />
-                  Other
-                  <input type="color" aria-label={`Other ${def.colorName.toLowerCase()}`} value={button.color || APP_RED} onChange={(e) => patch({ color: e.target.value })} className="absolute inset-0 cursor-pointer opacity-0" />
-                </label>
-              </div>
-            </div>
+            <ColourChoice label={def.colorName} value={button.color} onChange={(color) => patch({ color })} />
           )}
           {def.canHideLabel && (
             <div className="flex items-end pb-2"><Toggle checked={button.label} onChange={(label) => patch({ label })} label="Show the word “Filter”" /></div>
@@ -72,6 +59,26 @@ function ButtonCard({ def, button, onChange }) {
         <div className="grid min-h-[112px] flex-1 place-items-center overflow-hidden rounded-xl border border-black/5 bg-[#fafafa] p-3"><Picture {...drawButton(button)} /></div>
       </div>
     </section>
+  )
+}
+
+// The app's red, some other colours, or any colour. Empty means the app's red.
+export function ColourChoice({ label, value, onChange }) {
+  const custom = value && !COLOURS.some(([c]) => c === value)
+  return (
+    <div role="group" aria-label={label} className="flex flex-col gap-1.5 text-[12px] text-neutral-500">
+      {label}
+      <div className="flex flex-wrap items-center gap-1.5 py-1">
+        {COLOURS.map(([color, name, shown = color]) => (
+          <button key={name} type="button" title={name} aria-label={name} aria-pressed={value === color} onClick={() => onChange(color)} className={`size-7 rounded-full border-2 border-white ${value === color ? 'ring-2 ring-ink' : 'shadow-sm'}`} style={{ background: shown }} />
+        ))}
+        <label title="Any other colour" className={`relative flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-black/10 bg-white pl-1 pr-2.5 text-[12px] text-neutral-600 focus-within:ring-2 focus-within:ring-ink ${custom ? 'ring-2 ring-ink' : ''}`}>
+          <span className="size-5 rounded-full border border-black/10" style={{ background: custom ? value : 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }} />
+          Other
+          <input type="color" aria-label={`Other ${label.toLowerCase()}`} value={value || APP_RED} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
+        </label>
+      </div>
+    </div>
   )
 }
 
@@ -97,9 +104,9 @@ const PICTURES = {
       <div className="flex w-full items-center justify-between">
         <span className={`${center} shadow-sm`} style={white}><Menu size={d.px(22)} /></span>
         <div className="flex items-center gap-2">
-          <span className="flex items-center gap-1 bg-white font-bold shadow-sm" style={{ color: d.fill, borderRadius: d.radius(20), padding: `${d.px(6)}px ${d.px(12)}px`, fontSize: d.px(12) }}>EN <Languages size={d.px(15)} /></span>
           <span className={`${center} shadow-sm`} style={white}><Bell size={d.px(20)} /></span>
           <span className={`${center} shadow-sm`} style={white}><ShoppingCart size={d.px(20)} /></span>
+          <span className={`${center} shadow-sm`} style={white}><Phone size={d.px(20)} /></span>
         </div>
       </div>
     )

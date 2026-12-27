@@ -1,7 +1,7 @@
 // The one menu of App Studio. Every settings section is listed here once: its name in the menu, where
 // customers see it in the app, and `part`, the piece of the settings it edits (used to mark changes).
 import {
-  Building2, Contact, Grid3x3, LayoutGrid, ListTree, Menu, PackagePlus, RefreshCw, RectangleHorizontal, ShoppingBag, Tags, Type, Zap,
+  Building2, Contact, Grid3x3, LayoutGrid, ListTree, Menu, PackagePlus, PanelTop, RefreshCw, RectangleHorizontal, ShoppingBag, Tags, Type, Zap,
 } from 'lucide-react'
 import { BUILT_IN_PAGES } from '../shared/pages'
 import { isTabShown } from './hiddenFeatures'
@@ -10,6 +10,7 @@ export const SETTINGS_GROUPS = [
   {
     title: 'Menus & lists',
     items: [
+      { key: 'home-top', label: 'Top of the home page', icon: PanelTop, where: 'The shop name, the call button and the search bar at the top of the home page.', part: (c) => [c.homeTop, c.support.phone] },
       { key: 'menu', label: 'Side menu', icon: Menu, where: 'The list that opens when a customer taps ☰ at the top left of the home page.', part: (c) => c.menu },
       { key: 'shortcuts', label: 'Quick action cards', icon: Zap, where: 'The coloured cards under “Quick Actions” on the home page.', part: (c) => c.quickActions },
       { key: 'category-tabs', label: 'Category tabs', icon: LayoutGrid, where: 'The row of tabs next to “All” at the top of the all flowers screen (Catalog).', part: (c) => c.collections.categoryTabs },
