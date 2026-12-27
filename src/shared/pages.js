@@ -20,7 +20,7 @@ export const BUILT_IN_PAGES = {
       { part: 'gallery', label: 'Photos & video', hint: "The product's own pictures. Always at the top.", required: true, locked: true },
       { part: 'title', label: 'Name & price', hint: 'Product name, rating, price and delivery label.', required: true },
       { part: 'description', label: 'Description', hint: "The product's description from Shopify." },
-      { part: 'addOns', label: 'Add-ons', hint: 'Balloons and other extras.' },
+      { part: 'addOns', label: 'Add-ons', hint: 'Balloons and other extras.', defaults: { columns: 4 } },
       { part: 'message', label: 'Card message', hint: 'Where the customer types a personal message.' },
     ],
   },
@@ -29,7 +29,7 @@ export const BUILT_IN_PAGES = {
     hint: 'What the customer is about to buy. Checkout and payment keep their fixed layout.',
     parts: [
       { part: 'items', label: 'Cart items', hint: 'The products in the cart.', required: true },
-      { part: 'addOns', label: 'Add-ons', hint: 'Extras the customer can add with one tap.' },
+      { part: 'addOns', label: 'Add-ons', hint: 'Extras the customer can add with one tap.', defaults: { columns: 4 } },
       { part: 'coupon', label: 'Discount code', hint: 'Where the customer enters a code.' },
       { part: 'totals', label: 'Totals', hint: 'Subtotal, discount, delivery and total.', required: true },
     ],

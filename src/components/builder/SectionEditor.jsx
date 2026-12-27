@@ -6,11 +6,11 @@ import toast from 'react-hot-toast'
 import Toggle from '../Toggle'
 import { Field } from '../Field'
 import { LinkInput, IconBtn, AddButton } from '../AppFields'
-import { ColumnChoice } from '../ColumnSettings'
+import { AddOnColumnChoice, ColumnChoice, ProductColumnChoice } from '../ColumnSettings'
 import { CollectionChecklist } from '../CollectionPicker'
 import { useDiscounts, uploadImage } from '../../lib/queries'
 import { SECTION_TYPES, STYLE_FIELDS, DEFAULT_STYLE, IMAGE_SIZES, OFFER_COLORS, makeSlide, makeOffer, makeCategory, scheduleLabel } from '../../shared/homeLayout'
-import { columnsOf } from '../../shared/columns'
+import { addOnColumnsOf, columnsOf, productColumnsOf } from '../../shared/columns'
 import { bestImageSize } from '../../shared/imageSizes'
 import { partOf } from '../../shared/pages'
 import { iconFor } from './icons'
@@ -80,9 +80,10 @@ function PartEditor({ s, page, update, product }) {
         )}
       </Heading>
       {s.part === 'grid' && (
-        <Group label="Products per row">
-          <Choices value={s.columns ?? 2} onChange={(columns) => update({ columns })} options={[[1, 'One, large'], [2, 'Two']]} />
-        </Group>
+        <ProductColumnChoice value={productColumnsOf(s.columns)} onChange={(columns) => update({ columns })} />
+      )}
+      {s.part === 'addOns' && (
+        <AddOnColumnChoice value={addOnColumnsOf(s.columns)} onChange={(columns) => update({ columns })} />
       )}
       <p className="rounded-xl bg-panel px-4 py-3 text-[12px] text-neutral-600">
         {part.locked ? 'The app keeps this part at the top of the page. ' : 'Drag it in the list to move it. '}

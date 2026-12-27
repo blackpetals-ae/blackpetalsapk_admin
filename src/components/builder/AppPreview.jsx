@@ -12,7 +12,7 @@ import {
 import { DEFAULT_STYLE, IMAGE_SIZES, isLive, timeLeft } from '../../shared/homeLayout'
 import { partOf } from '../../shared/pages'
 import { drawButton } from '../../shared/buttons'
-import { columnsOf } from '../../shared/columns'
+import { PRODUCT_BUTTONS_UNTIL, PRODUCT_NAME_BELOW_FROM, PRODUCT_PRICE_SIZE, addOnColumnsOf, addOnsOf, columnsOf, cornerOf, fitName, gridOf, productColumnsOf } from '../../shared/columns'
 import CollectionGrid from '../CollectionGrid'
 
 const RED = '#d60407'
@@ -28,6 +28,7 @@ const styleOf = (s) => ({ ...DEFAULT_STYLE, ...s.style })
 const cover = (image) => (image ? { backgroundImage: `url("${image}")` } : undefined)
 
 const SAMPLES = ['Red Rose Hatbox', 'Pink Tulip Wrap', 'White Lily Vase', 'Sunflower Basket']
+const ADD_ONS = ['Heart Balloon', 'Birthday Balloon', 'Gold Balloon', 'Star Balloon', 'Teddy Bear', 'Chocolate Box']
 
 export default function AppPreview({ page, customPage, sections: all, config, collections = [], selectedId, onSelect, onMove }) {
   const sections = all.filter((s) => s.enabled && !(s.type === 'part' && s.part === 'addOns' && !config.product.addOnsEnabled) && !(s.type === 'part' && s.part === 'message' && !config.product.messageEnabled))
@@ -130,7 +131,7 @@ export function SearchBar({ look, height }) {
   )
 }
 
-const Flower = ({ className, size = 22 }) => <div className={`grid place-items-center bg-[#f6d9df] ${className}`}><Flower2 size={size} color="#d6040766" /></div>
+const Flower = ({ className, size = 22, style }) => <div className={`grid place-items-center bg-[#f6d9df] ${className}`} style={style}><Flower2 size={size} color="#d6040766" /></div>
 
 // The parts the app draws itself, with sample content.
 function Part({ s, page, config, collections }) {
@@ -165,18 +166,16 @@ function Part({ s, page, config, collections }) {
               ))}
             </div>
           )}
-          <div className="flex gap-2 overflow-hidden px-4">
-            {['Heart Balloon', 'Birthday Balloon', 'Gold Balloon', 'Star Balloon'].map((n) => (
-              <div key={n} className="min-w-0 flex-1 rounded-xl bg-white p-1 shadow-sm"><Flower className="h-12 rounded-lg" size={16} /><div className="mt-1 truncate text-[8px] font-semibold">{n}</div><div className="text-[8px] font-bold" style={{ color: RED }}>AED 25</div></div>
-            ))}
-          </div>
+          <AddOnRow columns={addOnColumnsOf(s.columns)} side={page === 'cart' ? 16 : 24} />
         </div>
       )
     case 'message':
       return <div className="px-4 pt-4"><div className="mb-1.5 text-[11px] font-bold">PERSONAL MESSAGE</div><div className="h-14 rounded-xl border border-black/5 bg-white p-2 text-[9px] text-neutral-400">Type your message here...</div></div>
     case 'grid': {
-      const one = s.columns === 1
+      const columns = productColumnsOf(s.columns)
+      const one = columns === 1
       const add = drawButton(config.buttons.quickAdd)
+      if (columns >= PRODUCT_NAME_BELOW_FROM) return <SmallProducts columns={columns} add={add} />
       return (
         <div className={`grid gap-2 px-3 pt-3 ${one ? '' : 'grid-cols-2'}`}>
           {SAMPLES.map((n, i) => (
@@ -212,6 +211,60 @@ function Part({ s, page, config, collections }) {
     default:
       return null
   }
+}
+
+// The add-ons that show before a customer swipes, to scale. `side` is the space next to the row in the app.
+function AddOnRow({ columns, side }) {
+  const px = (n) => (n * SCREEN) / 375
+  const look = addOnsOf(375 - side * 2, columns, 1)
+  return (
+    <div className="flex pb-1.5" style={{ gap: px(look.gap), paddingInline: px(side) }}>
+      {ADD_ONS.slice(0, columns).map((name) => {
+        const { size, lines } = look.fitName(name)
+        return (
+          <div key={name} className="flex shrink-0 flex-col items-center bg-white text-center shadow-sm" style={{ width: px(look.width), borderRadius: px(14), padding: `${px(4)}px ${px(look.padding)}px ${px(8)}px` }}>
+            <Flower className="aspect-square w-full" style={{ borderRadius: px(10) }} size={px(look.width / 3)} />
+            <div className={`mt-1 w-full font-semibold leading-tight ${lines === 1 ? 'truncate' : 'line-clamp-2'}`} style={{ fontSize: px(size) }}>{name}</div>
+            <div className="mb-1 font-bold" style={{ color: RED, fontSize: px(look.priceSize) }}>AED 25</div>
+            <span className="mt-auto grid place-items-center rounded-full text-white" style={{ background: RED, width: px(22), height: px(22) }}><Plus size={px(13)} /></span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// Three or more products in a row, to scale with the app's own cards.
+function SmallProducts({ columns, add }) {
+  const px = (n) => (n * SCREEN) / 375
+  const { width, gap, nameReach } = gridOf(375 - 32, columns, 16, PRODUCT_NAME_BELOW_FROM)
+  const round = width / 4
+  const button = { width: px(round), height: px(round), right: px(width / 16) }
+  return (
+    <div className="flex flex-wrap pb-1.5 pt-3" style={{ columnGap: px(gap), rowGap: px(16), paddingInline: px(16) }}>
+      {Array.from({ length: columns * 2 }, (_, i) => {
+        const name = SAMPLES[i % SAMPLES.length]
+        const { size, lines } = fitName(name, width + nameReach * 2, columns, 2)
+        return (
+          <div key={i} style={{ width: px(width) }}>
+            <div className="relative aspect-[3/4] overflow-hidden" style={{ borderRadius: px(cornerOf(16, width)) }}>
+              <Flower className="h-full" size={px(width / 3)} />
+              {columns <= PRODUCT_BUTTONS_UNTIL && (
+                <>
+                  <span className="absolute grid place-items-center rounded-full bg-black/25 text-white" style={{ ...button, top: button.right }}><Heart size={px(round * 0.6)} /></span>
+                  <span className="absolute grid place-items-center" style={{ ...button, width: add.px(button.width), height: add.px(button.width), bottom: button.right, borderRadius: add.radius(button.width / 2), background: add.fill, color: add.ink }}><Plus size={add.px(px(round * 0.6))} /></span>
+                </>
+              )}
+            </div>
+            <div className="mt-1 text-center leading-tight" style={{ marginInline: -px(nameReach) }}>
+              <div className={`font-semibold ${lines === 1 ? 'truncate' : 'line-clamp-2'}`} style={{ fontSize: px(size) }}>{name}</div>
+              <div className="whitespace-nowrap text-neutral-500" style={{ fontSize: px(PRODUCT_PRICE_SIZE[columns]) }}>AED {149 + i * 20}.00</div>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 function Section({ s, collections, quickActions }) {
