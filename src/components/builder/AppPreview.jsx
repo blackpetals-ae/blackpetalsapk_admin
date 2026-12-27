@@ -376,7 +376,7 @@ function Slider({ s, look }) {
   const slide = slides[i % n]
   return (
     <div className="px-3 pt-3">
-      <div className="relative h-[150px] overflow-hidden bg-neutral-300 bg-cover bg-center" style={{ ...cover(slide.image), borderRadius: RADIUS[look.shape] }}>
+      <div className="relative aspect-[3/2] overflow-hidden bg-neutral-300 bg-cover bg-center" style={{ ...cover(slide.image), borderRadius: RADIUS[look.shape] }}>
         <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-b from-transparent to-black/70 p-3 text-white">
           {slide.badge && <span className="mb-1 w-fit rounded-full px-2 py-0.5 text-[8px] font-semibold" style={{ background: RED }}>{slide.badge}</span>}
           <div className="font-bold leading-tight" style={{ fontSize: TITLE_PX[look.titleSize] + 2 }}>{slide.title}</div>
