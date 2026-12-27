@@ -2,6 +2,7 @@
 // Defaults are exactly what the app did before, so nothing changes until an admin edits it.
 // Must match the app's lib/appConfig.ts (which validates every field before using it).
 
+import { ALL_TAB } from './allTab.js'
 import { buttonProblems, withButtonDefaults } from './buttons.js'
 import { HOME_TOP, homeTopProblems } from './homeTop.js'
 
@@ -87,6 +88,7 @@ export const DEFAULT_CONTROLS = {
       { title: 'Festive Collections', handles: ['valentines-special', 'new-year-collection', 'uae-national-day', 'halloween', 'diwali', 'christmas'] },
     ],
     categoryTabs: ['100-roses', '500-roses', 'preserved-roses', 'lily-bouquets', 'sunflower-bouquets', 'tulip-bouquets', 'hydrangea-bouquets', 'luxury-bouquet', 'balloons', 'plants'],
+    allTab: ALL_TAB,
     nameOverrides: {
       'ramadan-bouquet': 'Ramadan Collection',
       'eid-al-fitr-collection': 'Eid Al Fitr',
