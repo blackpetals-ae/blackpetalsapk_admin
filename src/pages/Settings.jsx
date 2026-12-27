@@ -19,7 +19,7 @@ import { useDragSensors } from '../lib/drag'
 import { EMIRATES } from '../config/appContract'
 import { settingFor } from '../config/menu'
 import { isShown } from '../config/hiddenFeatures'
-import { APP_ICONS, GRADIENTS, controlProblems, uidc } from '../shared/appControls'
+import { APP_ICONS, GRADIENTS, addOnsFrom, controlProblems, uidc } from '../shared/appControls'
 
 const move = (list, i, d) => {
   const j = i + d
@@ -422,21 +422,21 @@ function CollectionSelect({ collections, onPick, placeholder }) {
 
 // ---------------------------------------------------------------- Shop details
 
-function ProductExtras({ cfg, set, collections }) {
+function ProductExtras({ cfg, set }) {
   const p = cfg.product
   const setP = (patch) => set('product', patch)
   return (
     <>
-      <Card title="Add-ons" hint="Extras like balloons that customers can add to a bouquet. They are the products of one Shopify collection." action={<Toggle checked={p.addOnsEnabled} onChange={(v) => setP({ addOnsEnabled: v })} label="Offer add-ons" />}>
-        <div className={`grid gap-3 sm:grid-cols-3 ${p.addOnsEnabled ? '' : 'pointer-events-none opacity-40'}`}>
-          <Field label="Add-ons collection">
-            <select className="input" value={p.addOnsCollection} onChange={(e) => setP({ addOnsCollection: e.target.value })}>
-              {!collections.some((c) => c.handle === p.addOnsCollection) && <option value={p.addOnsCollection}>{p.addOnsCollection || 'Choose…'}</option>}
-              {collections.map((c) => <option key={c.handle} value={c.handle}>{c.title}</option>)}
-            </select>
-          </Field>
-          <Field label="Heading on the product page"><input className="input" maxLength={30} value={p.addOnsTitle} onChange={(e) => setP({ addOnsTitle: e.target.value })} /></Field>
-          <Field label="Heading in the cart"><input className="input" maxLength={30} value={p.cartAddOnsTitle} onChange={(e) => setP({ cartAddOnsTitle: e.target.value })} /></Field>
+      <Card title="Add-ons" hint="Extras like balloons that customers can add to a bouquet. They are the products of the collections you tick. With more than one, customers switch between them with tabs." action={<Toggle checked={p.addOnsEnabled} onChange={(v) => setP({ addOnsEnabled: v })} label="Offer add-ons" />}>
+        <div inert={!p.addOnsEnabled} className={`flex flex-col gap-4 ${p.addOnsEnabled ? '' : 'opacity-40'}`}>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[12px] text-neutral-500">Collections, in order. Drag to change the order.</span>
+            <CollectionPicker label="Add-ons" startOpen handles={p.addOnsCollections} onChange={(handles) => setP(addOnsFrom(handles))} />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Heading on the product page"><input className="input" maxLength={30} value={p.addOnsTitle} onChange={(e) => setP({ addOnsTitle: e.target.value })} /></Field>
+            <Field label="Heading in the cart"><input className="input" maxLength={30} value={p.cartAddOnsTitle} onChange={(e) => setP({ cartAddOnsTitle: e.target.value })} /></Field>
+          </div>
         </div>
       </Card>
 

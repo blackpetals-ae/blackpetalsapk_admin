@@ -53,7 +53,7 @@ export default function AppPreview({ page, customPage, sections: all, config, co
           <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
             {sections.map((s) => (
               <Block key={s.id} s={s} locked={!!partOf(page, s)?.locked} selected={selectedId === s.id} onSelect={() => onSelect?.(s.id)}>
-                {s.type === 'part' ? <Part s={s} page={page} config={config} /> : <Section s={s} collections={collections} quickActions={config.quickActions} />}
+                {s.type === 'part' ? <Part s={s} page={page} config={config} collections={collections} /> : <Section s={s} collections={collections} quickActions={config.quickActions} />}
               </Block>
             ))}
           </SortableContext>
@@ -127,7 +127,7 @@ function SearchBar({ look }) {
 const Flower = ({ className, size = 22 }) => <div className={`grid place-items-center bg-[#f6d9df] ${className}`}><Flower2 size={size} color="#d6040766" /></div>
 
 // The parts the app draws itself, with sample content.
-function Part({ s, page, config }) {
+function Part({ s, page, config, collections }) {
   const { product, store } = config
   switch (s.part) {
     case 'gallery':
@@ -150,6 +150,15 @@ function Part({ s, page, config }) {
       return (
         <div className="pt-4">
           <div className="mb-2 px-4 text-[11px] font-bold">{page === 'cart' ? product.cartAddOnsTitle : product.addOnsTitle}</div>
+          {product.addOnsCollections.length > 1 && (
+            <div className="mb-2 flex gap-1 overflow-hidden px-4">
+              {product.addOnsCollections.map((h, i) => (
+                <span key={h} className="shrink-0 rounded-full border border-black/10 bg-white px-2 py-0.5 text-[8px] font-semibold" style={i ? undefined : { background: RED, borderColor: RED, color: '#fff' }}>
+                  {config.collections.nameOverrides[h] ?? (collections.find((c) => c.handle === h)?.title ?? h).replace(/\s+bouquets?$/i, '')}
+                </span>
+              ))}
+            </div>
+          )}
           <div className="flex gap-2 overflow-hidden px-4">
             {['Heart Balloon', 'Birthday Balloon', 'Gold Balloon'].map((n) => (
               <div key={n} className="w-[76px] shrink-0 rounded-xl bg-white p-1.5 shadow-sm"><Flower className="h-12 rounded-lg" size={16} /><div className="mt-1 truncate text-[8px] font-semibold">{n}</div><div className="text-[8px] font-bold" style={{ color: RED }}>+AED 25</div></div>
