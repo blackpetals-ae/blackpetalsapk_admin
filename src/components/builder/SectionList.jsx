@@ -28,6 +28,7 @@ function summary(page, s) {
     case 'countdown': return s.endsAt ? `Until ${s.endsAt.replace('T', ' ')}` : 'No end time yet'
     case 'tiles': return plural(s.items.length, 'tile')
     case 'spacer': return s.line ? 'Line' : 'Empty space'
+    case 'reviews': return s.placeName || 'No shop yet'
     default: return 'Made in a newer App Studio'
   }
 }

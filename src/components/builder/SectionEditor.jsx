@@ -14,6 +14,7 @@ import { columnsOf } from '../../shared/columns'
 import { bestImageSize } from '../../shared/imageSizes'
 import { partOf } from '../../shared/pages'
 import { iconFor } from './icons'
+import ReviewsEditor from './ReviewsEditor'
 
 const move = (list, i, d) => {
   const j = i + d
@@ -371,6 +372,7 @@ const EDITORS = {
   categories: CategoriesEditor,
   offers: OffersEditor,
   products: ProductsEditor,
+  reviews: ReviewsEditor,
 }
 
 // ---------------------------------------------------------------- small building blocks

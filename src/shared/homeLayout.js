@@ -53,6 +53,7 @@ export const STYLE_FIELDS = {
   video: ['background', 'textColor', 'titleSize', 'shape'],
   countdown: ['textColor', 'titleSize', 'shape'],
   tiles: ['background', 'textColor', 'titleSize', 'shape'],
+  reviews: ['background', 'textColor', 'titleSize', 'shape'],
 }
 
 export const IMAGE_SIZES = [
@@ -113,6 +114,11 @@ export const SECTION_TYPES = {
     label: 'Collection tiles',
     hint: 'Small pictures with a name below, in a row or a grid.',
     make: () => ({ id: uid('tiles'), type: 'tiles', enabled: true, title: 'Shop by flower', layout: 'row', columns: 3, items: [] }),
+  },
+  reviews: {
+    label: 'Google reviews',
+    hint: 'The 4 and 5 star reviews of one of your shops on Google Maps.',
+    make: () => ({ id: uid('reviews'), type: 'reviews', enabled: true, title: 'What our customers say', placeId: '', placeName: '' }),
   },
   spacer: {
     label: 'Space or line',
@@ -241,6 +247,7 @@ export function homeProblems(home, pageIds) {
     if (s.type === 'video' && s.enabled && !/^https:\/\/\S+$/i.test(s.url)) out.push('Video: paste a link that starts with https://')
     if (s.type === 'countdown' && s.enabled && !s.endsAt) out.push(`${name}: choose when it ends`)
     if (s.type === 'tiles' && s.enabled && !s.items.length) out.push(`${name}: add at least one tile`)
+    if (s.type === 'reviews' && s.enabled && !s.placeId) out.push(`${name}: choose your shop on Google Maps`)
     if (pageIds && s.enabled) {
       const links = [s, ...(s.slides || []), ...(s.items || [])].map((x) => x.link)
       if (links.some((l) => l?.type === 'page' && !pageIds.includes(l.value))) out.push(`${name}: a link opens a page that doesn't exist. Choose another`)

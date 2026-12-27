@@ -1,11 +1,11 @@
 import {
   Megaphone, GalleryHorizontal, Zap, LayoutGrid, BadgePercent, ShoppingBasket, ImageIcon, Type, CirclePlay, Timer,
-  CircleDot, SeparatorHorizontal, Images, Tag, AlignLeft, Gift, MessageSquare, Grid2x2, ShoppingCart, Ticket, Receipt, Puzzle,
+  CircleDot, SeparatorHorizontal, Images, Tag, AlignLeft, Gift, MessageSquare, Grid2x2, ShoppingCart, Ticket, Receipt, Puzzle, Star,
 } from 'lucide-react'
 
 export const SECTION_ICONS = {
   announcement: Megaphone, slider: GalleryHorizontal, quickActions: Zap, categories: LayoutGrid, offers: BadgePercent,
-  products: ShoppingBasket, image: ImageIcon, text: Type, video: CirclePlay, countdown: Timer, tiles: CircleDot, spacer: SeparatorHorizontal,
+  products: ShoppingBasket, image: ImageIcon, text: Type, video: CirclePlay, countdown: Timer, tiles: CircleDot, spacer: SeparatorHorizontal, reviews: Star,
 }
 
 const PART_ICONS = {
